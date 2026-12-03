@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Aptivo — Attendance</title>
+    <link rel="stylesheet" href="common.css" />
+    <script src="common.js" defer></script>
+    <style>
+      /* ---- Helper strip ---- */
+      .helper-strip {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-md);
+        padding: var(--sp-md);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .helper-strip .avatar {
+        width: 44px;
+        height: 44px;
+        font-size: 15px;
+      }
+      .helper-strip .info {
+        flex: 1;
+        min-width: 0;
+      }
+      .helper-strip .name {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .helper-strip .sub {
+        font-size: 12px;
+        color: var(--color-text-2);
+        margin-top: 1px;
+      }
+      .helper-strip .pass-id {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--color-text-2);
+        background: var(--color-surface);
+        padding: 2px 7px;
+        border-radius: var(--r-xs);
+      }
+
+      /* ---- Public notice ---- */
+      .public-notice {
+        margin: var(--sp-md) var(--sp-md) 0;
+        background: rgba(0, 122, 255, 0.05);
+        border: 1px solid rgba(0, 122, 255, 0.15);
+        border-radius: var(--r-sm);
+        padding: 9px 12px;
+        font-size: 11px;
+        line-height: 16px;
+        color: var(--color-primary);
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+      }
+      .public-notice .ico {
+        flex: 0 0 auto;
+      }
+
+      /* ---- Month bar ---- */
+      .month-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-sm);
+        padding: var(--sp-sm) var(--sp-md);
+        background: var(--color-surface);
+        border-bottom: 1px solid var(--color-border);
+        border-top: 1px solid var(--color-border);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        margin-top: var(--sp-md);
+      }
+      .month-bar .nav-btn {
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        width: 34px;
+        height: 34px;
+        border-radius: var(--r-sm);
+        font-size: 18px;
+        color: var(--color-text);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        transition: border-color 0.15s;
+      }
+      .month-bar .nav-btn:hover:not(:disabled) {
+        border-color: var(--color-primary);
+      }
+      .month-bar .nav-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .month-bar .month-label {
+        flex: 1;
+        text-align: center;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .month-bar .month-label .yr {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--color-text-2);
+      }
+
+      /* ---- Summary tiles ---- */
+      .att-summary {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--sp-sm);
+        padding: var(--sp-md);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .hs-tile {
+        background: var(--color-surface);
+        border-radius: var(--r-sm);
+        padding: var(--sp-sm);
+        text-align: center;
+      }
+      .hs-tile .n {
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 700;
+      }
+      .hs-tile .l {
+        font-size: 10px;
+        color: var(--color-text-2);
+        margin-top: 2px;
+        line-height: 14px;
+      }
+      .hs-tile.present .n {
+        color: var(--color-success);
+      }
+      .hs-tile.absent .n {
+        color: var(--color-danger);
+      }
+      .hs-tile.half .n {
+        color: var(--color-warning);
+      }
+      .hs-tile.leave .n {
+        color: var(--color-text-2);
+      }
+
+      /* ---- Calendar ---- */
+      .calendar-wrap {
+        padding: var(--sp-md);
+      }
+      .dow-row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+        margin-bottom: 6px;
+      }
+      .dow-row .dow {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--color-text-2);
+        text-align: center;
+        padding: 4px 0;
+      }
+      .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+      }
+      .cal-cell {
+        aspect-ratio: 1;
+        border-radius: var(--r-xs);
+        background: var(--color-surface);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 4px 2px;
+        cursor: default;
+        position: relative;
+        transition: transform 0.12s;
+      }
+      .cal-cell .dn {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--color-text);
+        line-height: 1;
+      }
+      .cal-cell .dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+      .cal-cell.empty {
+        background: transparent;
+      }
+
+      /* Status colorings */
+      .cal-cell.present {
+        background: rgba(52, 199, 89, 0.12);
+      }
+      .cal-cell.present .dot {
+        background: var(--color-success);
+      }
+      .cal-cell.present .dn {
+        color: var(--color-success);
+      }
+
+      .cal-cell.absent {
+        background: rgba(255, 59, 48, 0.1);
+      }
+      .cal-cell.absent .dot {
+        background: var(--color-danger);
+      }
+      .cal-cell.absent .dn {
+        color: var(--color-danger);
+      }
+
+      .cal-cell.half-day {
+        background: rgba(255, 149, 0, 0.12);
+      }
+      .cal-cell.half-day .dot {
+        background: var(--color-warning);
+      }
+      .cal-cell.half-day .dn {
+        color: var(--color-warning);
+      }
+
+      .cal-cell.leave {
+        background: var(--color-surface-alt);
+      }
+      .cal-cell.leave .dot {
+        background: var(--color-text-2);
+      }
+
+      .cal-cell.weekly-off {
+        background: var(--color-surface);
+      }
+      .cal-cell.weekly-off .dot {
+        background: var(--color-border);
+      }
+
+      .cal-cell.today {
+        outline: 2px solid var(--color-primary);
+        outline-offset: -2px;
+      }
+      .cal-cell.future {
+        background: transparent;
+        border: 1px dashed var(--color-border);
+      }
+      .cal-cell.future .dn {
+        color: var(--color-text-2);
+        opacity: 0.5;
+      }
+
+      /* Tap feedback */
+      .cal-cell.tappable {
+        cursor: pointer;
+      }
+      .cal-cell.tappable:active {
+        transform: scale(0.94);
+      }
+
+      /* ---- Legend ---- */
+      .legend-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--sp-sm) var(--sp-md);
+        padding: 0 var(--sp-md) var(--sp-md);
+      }
+      .legend-row .lg {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--color-text-2);
+      }
+      .legend-row .lg .sw {
+        width: 10px;
+        height: 10px;
+        border-radius: var(--r-xs);
+        flex: 0 0 auto;
+      }
+
+      /* ---- Day detail sheet ---- */
+      .day-detail {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-sm);
+      }
+      .day-detail .dd-date {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .day-detail .dd-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        background: var(--color-surface);
+        border-radius: var(--r-sm);
+        font-size: 13px;
+      }
+      .day-detail .dd-row .k {
+        color: var(--color-text-2);
+      }
+      .day-detail .dd-row .v {
+        font-weight: 600;
+      }
+
+      /* ---- Mark attendance sheet options ---- */
+      .att-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--sp-sm);
+      }
+      .att-opt {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 16px 10px;
+        border: 1.5px solid var(--color-border);
+        border-radius: var(--r-sm);
+        background: var(--color-bg);
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .att-opt:hover {
+        border-color: var(--color-primary);
+      }
+      .att-opt:active {
+        transform: scale(0.97);
+      }
+      .att-opt .ico {
+        font-size: 22px;
+        line-height: 1;
+        font-weight: 700;
+      }
+      .att-opt.present .ico {
+        color: var(--color-success);
+      }
+      .att-opt.absent .ico {
+        color: var(--color-danger);
+      }
+      .att-opt.half-day .ico {
+        color: var(--color-warning);
+      }
+      .att-opt.leave .ico {
+        color: var(--color-text-2);
+      }
+      .att-opt.selected {
+        border-color: var(--color-primary);
+        background: rgba(0, 122, 255, 0.06);
+      }
+
+      /* ---- Bottom summary ---- */
+      .bottom-summary {
+        padding: var(--sp-md);
+        border-top: 1px solid var(--color-border);
+        background: var(--color-surface);
+      }
+      .bottom-summary .bs-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--color-text-2);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: var(--sp-sm);
+      }
+      .bottom-summary .bs-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 0;
+        font-size: 13px;
+      }
+      .bottom-summary .bs-row .k {
+        color: var(--color-text-2);
+      }
+      .bottom-summary .bs-row .v {
+        font-weight: 600;
+      }
+      .bottom-summary .bs-row .v.success {
+        color: var(--color-success);
+      }
+      .bottom-summary .bs-row .v.danger {
+        color: var(--color-danger);
+      }
+      .bottom-summary .bs-row .v.warning {
+        color: var(--color-warning);
+      }
+
+      /* ---- Mark attendance action bar ---- */
+      .mark-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 15;
+        display: flex;
+        align-items: center;
+        gap: var(--sp-sm);
+        padding: var(--sp-md);
+        background: var(--color-bg);
+        border-top: 1px solid var(--color-border);
+        margin-top: auto;
+      }
+      .mark-bar .today-status {
+        flex: 1;
+        min-width: 0;
+        font-size: 11px;
+        color: var(--color-text-2);
+        line-height: 15px;
+      }
+      .mark-bar .today-status strong {
+        display: block;
+        font-size: 13px;
+        color: var(--color-text);
+        margin-top: 2px;
+      }
+      .mark-bar .btn {
+        flex: 0 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <button class="back-btn" id="btnBack" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1>Attendance</h1>
+      </header>
+
+      <div id="root"></div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady) {
+            return Aptivo.onReady(init);
+          }
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30;line-height:1.6">' +
+              "<h2>common.js did not load</h2>" +
+              "<p>Check filename and folder — both files must sit side by side.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          const {
+            Store,
+            qs,
+            qsa,
+            escapeHtml,
+            initials,
+            statusPill,
+            categoryInfo,
+            fmtDate,
+            fmtMonth,
+            todayISO,
+            toast,
+            openSheet,
+            closeSheet,
+            mountRoleSwitch,
+          } = Aptivo;
+
+          mountRoleSwitch();
+
+          const helperId = Aptivo.getParam("id");
+          const helper = Store.getHelper(helperId);
+
+          if (!helper) {
+            qs("#root").innerHTML = `
+              <div class="empty" style="padding:80px 17px;">
+                <div class="empty-icon">🔍</div>
+                <div class="t-sub1">Helper not found</div>
+              </div>`;
+            return;
+          }
+
+          qs("#btnBack").onclick = () =>
+            history.length > 1
+              ? history.back()
+              : (location.href = "maid-profile.html?id=" + helper.id);
+
+          const cat = categoryInfo(helper.category);
+          const now = new Date();
+          let viewYear = now.getFullYear();
+          let viewMonth = now.getMonth(); // 0-indexed
+
+          /* ---- Whether this helper is in MY household ----
+             `inside` is set true once the helper is approved & attached to
+             the current resident's flat. If false, they're only a public
+             directory entry and I can't mark their attendance. */
+          const isInMyHousehold =
+            helper.inside === true ||
+            (Array.isArray(helper.associatedWith) &&
+              Store.get().currentFlat != null &&
+              helper.associatedWith.indexOf(Store.get().currentFlat) !== -1);
+
+          /* ---- Today's status (used by the mark bar) ---- */
+          let todayStatus = null;
+          const todayStr = todayISO();
+
+          const monthKey = () =>
+            `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+
+          /* ---- Render ---- */
+          const render = () => {
+            const mKey = monthKey();
+            const records = Store.getAttendanceForMonth(helper.id, mKey);
+
+            /* Map for quick lookup */
+            const byDate = {};
+            records.forEach((r) => {
+              byDate[r.date] = r.status;
+            });
+
+            /* Always compute today's status separately, because the user
+               may be browsing a different month than the current one. */
+            const currentMonthRecords = Store.getAttendanceForMonth(
+              helper.id,
+              todayStr.slice(0, 7),
+            );
+            const todayRec = currentMonthRecords.find(
+              (r) => r.date === todayStr,
+            );
+            todayStatus = todayRec ? todayRec.status : null;
+
+            /* Counts for this month */
+            const counts = records.reduce(
+              (acc, r) => {
+                if (r.status === "present") acc.present++;
+                else if (r.status === "absent") acc.absent++;
+                else if (r.status === "half-day") acc.half++;
+                else if (r.status === "leave") acc.leave++;
+                else if (r.status === "weekly-off") acc.leave++; // fold into leave for summary
+                return acc;
+              },
+              { present: 0, absent: 0, half: 0, leave: 0 },
+            );
+
+            /* Build calendar grid */
+            const [y, m] = mKey.split("-").map(Number);
+            const firstDay = new Date(y, m - 1, 1);
+            const daysInMonth = new Date(y, m, 0).getDate();
+            const startWeekday = firstDay.getDay(); // 0 = Sun
+
+            const todayString = todayISO();
+
+            let cells = "";
+            /* Leading blanks */
+            for (let i = 0; i < startWeekday; i++) {
+              cells += `<div class="cal-cell empty"></div>`;
+            }
+            /* Day cells */
+            for (let d = 1; d <= daysInMonth; d++) {
+              const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+              const status = byDate[dateStr];
+              const isFuture = dateStr > todayString;
+              const isToday = dateStr === todayString;
+
+              let cls = "cal-cell";
+              if (isFuture) cls += " future";
+              else if (status) cls += ` ${status} tappable`;
+              else cls += " tappable";
+
+              if (isToday) cls += " today";
+
+              const dotHtml = status ? `<span class="dot"></span>` : "";
+              cells += `<div class="${cls}" data-date="${dateStr}" role="button" tabindex="0"><span class="dn">${d}</span>${dotHtml}</div>`;
+            }
+
+            /* Prev / next month bounds */
+            const nextKey =
+              viewMonth === 11
+                ? `${viewYear + 1}-01`
+                : `${viewYear}-${String(viewMonth + 2).padStart(2, "0")}`;
+            const currentKey = todayISO().slice(0, 7);
+            const nextDisabled = nextKey > currentKey;
+
+            /* Mark-attendance bar — only shown when the helper belongs to
+               my household (otherwise I have no authority to mark them). */
+            const markBarHtml = isInMyHousehold
+              ? `
+              <div class="mark-bar">
+                <div class="today-status">
+                  Today · ${escapeHtml(fmtDate(todayStr))}
+                  <strong>${
+                    todayStatus ? statusPill(todayStatus) : "Not marked yet"
+                  }</strong>
+                </div>
+                <button class="btn btn-primary" id="btnMark" type="button">
+                  ${todayStatus ? "Update" : "Mark attendance"}
+                </button>
+              </div>`
+              : "";
+
+            /* Render */
+            qs("#root").innerHTML = `
+              <div class="helper-strip">
+                <div class="avatar" style="background:${cat.accent}">${escapeHtml(initials(helper.name))}</div>
+                <div class="info">
+                  <div class="name">${escapeHtml(helper.name)}</div>
+                  <div class="sub">${cat.icon} ${cat.label} · ${escapeHtml(helper.society)}</div>
+                </div>
+                <span class="pass-id">${escapeHtml(helper.maidCode)}</span>
+              </div>
+
+              <div class="public-notice">
+                <span class="ico">ℹ️</span>
+                <span>Attendance is visible to all residents of the society, not just the households that have added this helper.</span>
+              </div>
+
+              <div class="month-bar">
+                <button class="nav-btn" id="prevMonth" type="button" aria-label="Previous month">‹</button>
+                <div class="month-label">
+                  ${fmtMonth(mKey).split(" ")[0]}
+                  <span class="yr">${viewYear}</span>
+                </div>
+                <button class="nav-btn" id="nextMonth" type="button" ${nextDisabled ? "disabled" : ""} aria-label="Next month">›</button>
+              </div>
+
+              <div class="att-summary">
+                <div class="hs-tile present"><div class="n">${counts.present}</div><div class="l">Present</div></div>
+                <div class="hs-tile absent"><div class="n">${counts.absent}</div><div class="l">Absent</div></div>
+                <div class="hs-tile half"><div class="n">${counts.half}</div><div class="l">Half-Day</div></div>
+                <div class="hs-tile leave"><div class="n">${counts.leave}</div><div class="l">Leave / Off</div></div>
+              </div>
+
+              <div class="calendar-wrap">
+                <div class="dow-row">
+                  <div class="dow">Sun</div>
+                  <div class="dow">Mon</div>
+                  <div class="dow">Tue</div>
+                  <div class="dow">Wed</div>
+                  <div class="dow">Thu</div>
+                  <div class="dow">Fri</div>
+                  <div class="dow">Sat</div>
+                </div>
+                <div class="calendar-grid">${cells}</div>
+              </div>
+
+              <div class="legend-row">
+                <span class="lg"><span class="sw" style="background:var(--color-success)"></span>Present</span>
+                <span class="lg"><span class="sw" style="background:var(--color-danger)"></span>Absent</span>
+                <span class="lg"><span class="sw" style="background:var(--color-warning)"></span>Half-Day</span>
+                <span class="lg"><span class="sw" style="background:var(--color-text-2)"></span>Leave</span>
+                <span class="lg"><span class="sw" style="background:var(--color-border)"></span>Weekly Off</span>
+                <span class="lg"><span class="sw" style="border:1px dashed var(--color-border);background:transparent"></span>Upcoming</span>
+              </div>
+
+              <div class="bottom-summary">
+                <div class="bs-title">Monthly Overview · ${fmtMonth(mKey)}</div>
+                <div class="bs-row">
+                  <span class="k">Total working days</span>
+                  <span class="v">${counts.present + counts.absent + counts.half}</span>
+                </div>
+                <div class="bs-row">
+                  <span class="k">Days present</span>
+                  <span class="v success">${counts.present}</span>
+                </div>
+                <div class="bs-row">
+                  <span class="k">Days absent</span>
+                  <span class="v ${counts.absent > 0 ? "danger" : ""}">${counts.absent}</span>
+                </div>
+                <div class="bs-row">
+                  <span class="k">Half-days</span>
+                  <span class="v ${counts.half > 0 ? "warning" : ""}">${counts.half}</span>
+                </div>
+                <div class="bs-row">
+                  <span class="k">Leaves / offs</span>
+                  <span class="v">${counts.leave}</span>
+                </div>
+                <div class="bs-row" style="border-top:1px solid var(--color-border);margin-top:6px;padding-top:10px">
+                  <span class="k"><strong>Attendance rate</strong></span>
+                  <span class="v success">${
+                    counts.present + counts.absent + counts.half > 0
+                      ? Math.round(
+                          (counts.present /
+                            (counts.present + counts.absent + counts.half)) *
+                            100,
+                        ) + "%"
+                      : "—"
+                  }</span>
+                </div>
+              </div>
+
+              ${markBarHtml}
+            `;
+
+            /* ---- Month nav ---- */
+            qs("#prevMonth").onclick = () => {
+              if (viewMonth === 0) {
+                viewMonth = 11;
+                viewYear--;
+              } else viewMonth--;
+              render();
+            };
+            qs("#nextMonth").onclick = () => {
+              if (viewMonth === 11) {
+                viewMonth = 0;
+                viewYear++;
+              } else viewMonth++;
+              render();
+            };
+
+            /* ---- Day tap → detail sheet ---- */
+            qsa(".cal-cell.tappable").forEach((el) => {
+              const open = () =>
+                openDayDetail(el.dataset.date, byDate[el.dataset.date]);
+              el.onclick = open;
+              el.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  open();
+                }
+              };
+            });
+
+            /* ---- Mark attendance button ---- */
+            const markBtn = qs("#btnMark");
+            if (markBtn) markBtn.onclick = openMarkSheet;
+          };
+
+          /* ---- Day detail sheet ---- */
+          const openDayDetail = (dateStr, status) => {
+            openSheet(
+              fmtDate(dateStr),
+              `<div class="day-detail">
+                <div class="dd-date">${fmtDate(dateStr)}</div>
+                <div class="dd-row">
+                  <span class="k">Status</span>
+                  <span class="v">${statusPill(status || "not-marked")}</span>
+                </div>
+                <div class="dd-row">
+                  <span class="k">Helper</span>
+                  <span class="v">${escapeHtml(helper.name)}</span>
+                </div>
+                <div class="dd-row">
+                  <span class="k">Category</span>
+                  <span class="v">${cat.label}</span>
+                </div>
+              </div>`,
+              () => {},
+            );
+          };
+
+          /* ---- Mark attendance sheet ---- */
+          const openMarkSheet = () => {
+            const current = todayStatus || "";
+
+            const options = [
+              { id: "present", label: "Present", icon: "✓" },
+              { id: "absent", label: "Absent", icon: "✕" },
+              { id: "half-day", label: "Half-Day", icon: "◐" },
+              { id: "leave", label: "Leave", icon: "–" },
+            ];
+
+            const html = `
+              <div class="att-options">
+                ${options
+                  .map(
+                    (o) => `
+                    <button class="att-opt ${o.id} ${o.id === current ? "selected" : ""}" data-mark-status="${o.id}" type="button">
+                      <span class="ico">${o.icon}</span>
+                      <span>${o.label}</span>
+                    </button>`,
+                  )
+                  .join("")}
+              </div>
+            `;
+
+            openSheet("Mark attendance · " + fmtDate(todayStr), html, () => {});
+
+            /* Wire the option buttons once the sheet is in the DOM. */
+            setTimeout(() => {
+              qsa("[data-mark-status]").forEach((btn) => {
+                btn.onclick = () => {
+                  const status = btn.dataset.markStatus;
+                  markAttendance(todayStr, status);
+                  closeSheet();
+                  toast("Marked " + status + " for " + fmtDate(todayStr));
+                  render();
+                };
+              });
+            }, 0);
+          };
+
+          /* ---- Persist today's attendance ---- */
+          const markAttendance = (dateStr, status) => {
+            /* 1) Prefer the store's dedicated API if it exists. */
+            if (typeof Store.markAttendance === "function") {
+              try {
+                Store.markAttendance(helper.id, dateStr, status);
+                return true;
+              } catch (e) {
+                /* fall through to manual path */
+              }
+            }
+
+            /* 2) Fallback: manipulate the store directly. We assume
+               attendance records live in `store.attendance` as an array
+               of { helperId, date, status } — matching what
+               `getAttendanceForMonth` reads. */
+            try {
+              const s = Store.get();
+
+              if (!Array.isArray(s.attendance)) s.attendance = [];
+
+              const existing = s.attendance.find(
+                (r) => r.helperId === helper.id && r.date === dateStr,
+              );
+              if (existing) {
+                existing.status = status;
+              } else {
+                s.attendance.push({
+                  helperId: helper.id,
+                  date: dateStr,
+                  status,
+                });
+              }
+
+              /* Keep the helper's summary fields in sync for the
+                 profile / listing views. */
+              const h = (s.helpers || []).find((x) => x.id === helper.id);
+              if (h) {
+                h.attendance = h.attendance || {};
+                h.attendance.lastDate = dateStr;
+                h.attendance.lastStatus = status;
+              }
+
+              Store.set(s);
+              return true;
+            } catch (e) {
+              toast("Could not save attendance");
+              return false;
+            }
+          };
+
+          render();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

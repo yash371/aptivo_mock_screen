@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Aptivo — Daily Helpers</title>
+    <link rel="stylesheet" href="common.css" />
+    <script src="common.js" defer></script>
+    <style>
+      /* ---- Hero ---- */
+      .hero {
+        padding: var(--sp-lg) var(--sp-md) var(--sp-md);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .hero .greet {
+        font-size: 12px;
+        color: var(--color-text-2);
+        margin-bottom: 2px;
+      }
+      .hero .title {
+        font-size: 24px;
+        line-height: 30px;
+        font-weight: 700;
+        margin: 0 0 4px;
+      }
+      .hero .sub {
+        font-size: 13px;
+        color: var(--color-text-2);
+        margin-bottom: var(--sp-md);
+      }
+
+      /* ---- Search bar ---- */
+      .search-wrap {
+        padding: var(--sp-md) var(--sp-md) var(--sp-sm);
+      }
+
+      /* ---- Category grid ---- */
+      .category-section {
+        padding: var(--sp-md);
+      }
+      .category-section h2 {
+        margin: 0 0 var(--sp-sm);
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .category-section .section-sub {
+        font-size: 12px;
+        color: var(--color-text-2);
+        margin-bottom: var(--sp-md);
+      }
+
+      .category-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--sp-sm);
+      }
+      .category-tile {
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--r-md);
+        padding: var(--sp-md) var(--sp-sm);
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          transform 0.12s,
+          box-shadow 0.15s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .category-tile:hover {
+        border-color: var(--color-primary);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      }
+      .category-tile:active {
+        transform: scale(0.97);
+      }
+      .category-tile .tile-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: var(--r-pill);
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+        margin-bottom: 2px;
+      }
+      .category-tile .tile-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-text);
+        line-height: 16px;
+      }
+      .category-tile .tile-count {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--color-text-2);
+        background: var(--color-surface);
+        padding: 1px 7px;
+        border-radius: var(--r-pill);
+      }
+
+      /* ---- Recently viewed / added section ---- */
+      .recent-section {
+        padding: 0 var(--sp-md) var(--sp-md);
+      }
+      .recent-section h2 {
+        margin: var(--sp-md) 0 var(--sp-sm);
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .recent-card {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-sm);
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--r-md);
+        padding: 12px var(--sp-md);
+        margin-bottom: var(--sp-sm);
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .recent-card:hover {
+        border-color: var(--color-primary);
+        background: var(--color-surface);
+      }
+      .recent-card .avatar {
+        flex: 0 0 auto;
+      }
+      .recent-card .info {
+        flex: 1;
+        min-width: 0;
+      }
+      .recent-card .name {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .recent-card .meta {
+        font-size: 11px;
+        color: var(--color-text-2);
+        margin-top: 2px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .recent-card .rating-mini {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        font-size: 11px;
+        color: var(--color-text);
+        font-weight: 600;
+      }
+      .recent-card .rating-mini .star {
+        color: #ffb800;
+      }
+      .recent-card .chev {
+        color: var(--color-border);
+        font-size: 18px;
+        flex: 0 0 auto;
+      }
+
+      /* ---- Add Daily Help CTA card ---- */
+      .cta-card {
+        margin: var(--sp-md);
+        background: linear-gradient(135deg, #007aff 0%, #0055b3 100%);
+        border-radius: var(--r-md);
+        padding: var(--sp-md);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: var(--sp-md);
+        cursor: pointer;
+        transition: transform 0.15s;
+      }
+      .cta-card:active {
+        transform: scale(0.985);
+      }
+      .cta-card .cta-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: var(--r-pill);
+        background: rgba(255, 255, 255, 0.2);
+        display: grid;
+        place-items: center;
+        font-size: 20px;
+        flex: 0 0 auto;
+      }
+      .cta-card .cta-text {
+        flex: 1;
+        min-width: 0;
+      }
+      .cta-card .cta-text .t {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+      .cta-card .cta-text .s {
+        font-size: 11px;
+        opacity: 0.9;
+        line-height: 15px;
+      }
+      .cta-card .cta-arrow {
+        font-size: 20px;
+        opacity: 0.9;
+      }
+
+      /* ---- Search results (shown when typing) ---- */
+      .search-results {
+        padding: 0 var(--sp-md);
+      }
+      .search-results .result-label {
+        font-size: 12px;
+        color: var(--color-text-2);
+        margin: var(--sp-md) 0 var(--sp-sm);
+      }
+      .result-card {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-sm);
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--r-md);
+        padding: 12px var(--sp-md);
+        margin-bottom: var(--sp-sm);
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .result-card:hover {
+        border-color: var(--color-primary);
+      }
+      .result-card .cat-badge {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        padding: 2px 6px;
+        border-radius: var(--r-xs);
+        margin-left: 4px;
+        background: var(--color-surface);
+        color: var(--color-text-2);
+      }
+      .result-card .chev {
+        color: var(--color-border);
+        font-size: 18px;
+      }
+
+      /* ---- Empty search state ---- */
+      .empty-search {
+        padding: var(--sp-xl) var(--sp-md);
+        text-align: center;
+        color: var(--color-text-2);
+      }
+      .empty-search .empty-icon {
+        font-size: 40px;
+        margin-bottom: var(--sp-sm);
+        opacity: 0.6;
+      }
+
+      /* ---- Info footer ---- */
+      .info-footer {
+        padding: var(--sp-md);
+        font-size: 11px;
+        color: var(--color-text-2);
+        line-height: 16px;
+        text-align: center;
+        border-top: 1px solid var(--color-border);
+        margin-top: var(--sp-md);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <h1>Daily Helpers</h1>
+        <button class="header-action" id="btnAddDirect" type="button">
+          + Add
+        </button>
+      </header>
+
+      <div id="root"></div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady) {
+            return Aptivo.onReady(init);
+          }
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30;line-height:1.6">' +
+              "<h2>common.js did not load</h2>" +
+              "<p>Check filename and folder — both files must sit side by side.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          const {
+            CATEGORIES,
+            Store,
+            qs,
+            qsa,
+            escapeHtml,
+            initials,
+            starsHtml,
+            categoryInfo,
+            toast,
+            mountRoleSwitch,
+          } = Aptivo;
+
+          mountRoleSwitch();
+
+          const store = Store.get();
+          const myFlat = store.currentFlat;
+          const state = { query: "" };
+
+          /* ---- My household helpers (added by me) ---- */
+          const myHelpers = Store.getHelpers().filter((h) =>
+            h.associatedWith.includes(myFlat),
+          );
+
+          /* ---- Render helpers ---- */
+          const categoryCountFor = (catId) => Store.getHelpers(catId).length;
+
+          const greeting = (() => {
+            const h = new Date().getHours();
+            if (h < 12) return "Good morning";
+            if (h < 17) return "Good afternoon";
+            return "Good evening";
+          })();
+
+          const categoryTileHtml = (cat) => `
+            <div class="category-tile" data-cat="${cat.id}" role="button" tabindex="0">
+              <div class="tile-icon" style="background:${cat.accent}1a;color:${cat.accent}">${cat.icon}</div>
+              <div class="tile-label">${cat.label}</div>
+              <div class="tile-count">${categoryCountFor(cat.id)}</div>
+            </div>`;
+
+          const recentCardHtml = (h) => {
+            const cat = categoryInfo(h.category);
+            return `
+              <div class="recent-card" data-helper="${h.id}" role="button" tabindex="0">
+                <div class="avatar">${escapeHtml(initials(h.name))}</div>
+                <div class="info">
+                  <div class="name">${escapeHtml(h.name)}</div>
+                  <div class="meta">
+                    <span>${cat.icon} ${cat.label}</span>
+                    ${
+                      h.rating.count > 0
+                        ? `<span class="rating-mini"><span class="star">★</span>${h.rating.overall.toFixed(1)} (${h.rating.count})</span>`
+                        : `<span class="muted">Not rated yet</span>`
+                    }
+                  </div>
+                </div>
+                <span class="chev">›</span>
+              </div>`;
+          };
+
+          const searchResultHtml = (h) => {
+            const cat = categoryInfo(h.category);
+            return `
+              <div class="result-card" data-helper="${h.id}" role="button" tabindex="0">
+                <div class="avatar">${escapeHtml(initials(h.name))}</div>
+                <div class="info">
+                  <div class="name">${escapeHtml(h.name)}<span class="cat-badge">${cat.label}</span></div>
+                  <div class="meta">
+                    ${escapeHtml(h.maidCode)} · ${escapeHtml(h.phone)}
+                  </div>
+                </div>
+                <span class="chev">›</span>
+              </div>`;
+          };
+
+          /* ---- Search matching ---- */
+          const matchesQuery = (h) => {
+            const q = state.query.toLowerCase();
+            return (
+              h.name.toLowerCase().includes(q) ||
+              h.phone.toLowerCase().includes(q) ||
+              (h.maidCode || "").toLowerCase().includes(q)
+            );
+          };
+
+          /* ---- Render ---- */
+          const render = () => {
+            /* If searching, show search results instead of tiles */
+            const inSearch = state.query.length > 0;
+            const searchResults = inSearch
+              ? Store.getHelpers().filter(matchesQuery).slice(0, 20)
+              : [];
+
+            qs("#root").innerHTML = `
+              <div class="hero">
+                <div class="greet">${greeting}, ${escapeHtml(myFlat)}</div>
+                <h2 class="title">Daily Helpers</h2>
+                <div class="sub">Find and manage helpers in your society</div>
+                <div class="search-bar">
+                  <span class="search-icon">🔍</span>
+                  <input id="searchInput" type="text" placeholder="Search by name, phone or ID…" value="${escapeHtml(state.query)}" autocomplete="off" />
+                  <button class="clear-btn ${state.query ? "" : "hidden"}" id="clearSearch" type="button">✕</button>
+                </div>
+              </div>
+
+              ${
+                inSearch
+                  ? `
+                    <div class="search-results">
+                      <div class="result-label">${searchResults.length} result${searchResults.length === 1 ? "" : "s"} for "${escapeHtml(state.query)}"</div>
+                      ${
+                        searchResults.length
+                          ? searchResults.map(searchResultHtml).join("")
+                          : `<div class="empty-search"><div class="empty-icon">🔍</div><div class="t-sub1">No helpers found</div><div class="t-body2 muted mt-sm">Try a different name, phone or ID.</div></div>`
+                      }
+                    </div>`
+                  : `
+                    ${
+                      myHelpers.length
+                        ? `<div class="recent-section">
+                             <h2>My Household Helpers</h2>
+                             ${myHelpers.map(recentCardHtml).join("")}
+                           </div>`
+                        : ""
+                    }
+                    <div class="category-section">
+                      <h2>Browse by category</h2>
+                      <div class="section-sub">Pick a category to see all ${"helpers"} in your society</div>
+                      <div class="category-grid">
+                        ${CATEGORIES.map(categoryTileHtml).join("")}
+                      </div>
+                    </div>
+                    <div class="cta-card" id="ctaAddHelp" role="button" tabindex="0">
+                      <div class="cta-icon">+</div>
+                      <div class="cta-text">
+                        <div class="t">Add a new daily help</div>
+                        <div class="s">Request a new helper to be added to the society</div>
+                      </div>
+                      <span class="cta-arrow">›</span>
+                    </div>
+                    <div class="info-footer">
+                      Attendance for all helpers is visible to every resident of the society.
+                    </div>
+                  `
+              }
+            `;
+
+            /* ---- Category tile click ---- */
+            qsa("[data-cat]").forEach((el) => {
+              const go = () =>
+                (location.href =
+                  "maid-listing.html?category=" + el.dataset.cat);
+              el.onclick = go;
+              el.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  go();
+                }
+              };
+            });
+
+            /* ---- Helper card click → profile ---- */
+            qsa("[data-helper]").forEach((el) => {
+              const go = () =>
+                (location.href =
+                  "maid-profile.html?id=" +
+                  encodeURIComponent(el.dataset.helper));
+              el.onclick = go;
+              el.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  go();
+                }
+              };
+            });
+
+            /* ---- Search input ---- */
+            const searchInput = qs("#searchInput");
+            if (searchInput) {
+              searchInput.oninput = (e) => {
+                state.query = e.target.value.trim();
+                render();
+                const s = qs("#searchInput");
+                if (s) {
+                  s.focus();
+                  s.setSelectionRange(state.query.length, state.query.length);
+                }
+              };
+            }
+            const clearBtn = qs("#clearSearch");
+            if (clearBtn) {
+              clearBtn.onclick = () => {
+                state.query = "";
+                render();
+              };
+            }
+
+            /* ---- Add Daily Help CTA ---- */
+            const ctaAdd = qs("#ctaAddHelp");
+            if (ctaAdd) {
+              const go = () => (location.href = "add-daily-help.html");
+              ctaAdd.onclick = go;
+              ctaAdd.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  go();
+                }
+              };
+            }
+          };
+
+          /* ---- Header add button ---- */
+          qs("#btnAddDirect").onclick = () =>
+            (location.href = "add-daily-help.html");
+
+          render();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

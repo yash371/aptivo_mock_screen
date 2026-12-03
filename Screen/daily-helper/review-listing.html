@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Aptivo — Reviews</title>
+    <link rel="stylesheet" href="common.css" />
+    <script src="common.js" defer></script>
+    <style>
+      /* ---- Helper strip ---- */
+      .helper-strip {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-md);
+        padding: var(--sp-md);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .helper-strip .avatar {
+        width: 44px;
+        height: 44px;
+        font-size: 15px;
+      }
+      .helper-strip .info {
+        flex: 1;
+        min-width: 0;
+      }
+      .helper-strip .name {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .helper-strip .sub {
+        font-size: 12px;
+        color: var(--color-text-2);
+        margin-top: 1px;
+      }
+
+      /* ---- Summary card ---- */
+      .review-summary {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-lg);
+        padding: var(--sp-md);
+        border-bottom: 1px solid var(--color-border);
+        background: var(--color-surface);
+      }
+      .review-summary .big-score {
+        text-align: center;
+        min-width: 88px;
+      }
+      .review-summary .big-score .n {
+        font-size: 42px;
+        line-height: 46px;
+        font-weight: 700;
+      }
+      .review-summary .big-score .stars-row {
+        margin-top: 2px;
+      }
+      .review-summary .big-score .cnt {
+        font-size: 11px;
+        color: var(--color-text-2);
+        margin-top: 4px;
+      }
+      .review-summary .dist-bars {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .review-summary .dist-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .review-summary .dist-row .lbl {
+        font-size: 10px;
+        color: var(--color-text-2);
+        width: 22px;
+        flex: 0 0 auto;
+      }
+      .review-summary .dist-row .bar {
+        flex: 1;
+        height: 6px;
+        background: var(--color-surface-alt);
+        border-radius: var(--r-pill);
+        overflow: hidden;
+      }
+      .review-summary .dist-row .fill {
+        height: 100%;
+        background: #ffb800;
+        border-radius: var(--r-pill);
+      }
+      .review-summary .dist-row .cnt {
+        font-size: 10px;
+        color: var(--color-text-2);
+        width: 18px;
+        text-align: right;
+        flex: 0 0 auto;
+      }
+
+      /* ---- Your review banner ---- */
+      .my-review-banner {
+        margin: var(--sp-md);
+        background: rgba(0, 122, 255, 0.05);
+        border: 1px solid rgba(0, 122, 255, 0.15);
+        border-radius: var(--r-sm);
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        line-height: 17px;
+        color: var(--color-primary);
+      }
+      .my-review-banner .check {
+        font-weight: 700;
+        font-size: 14px;
+        flex: 0 0 auto;
+      }
+
+      /* ---- Reviews list ---- */
+      .reviews-section {
+        padding: 0 var(--sp-md) var(--sp-md);
+      }
+      .reviews-section .rev-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--color-text-2);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: var(--sp-md) 0 var(--sp-sm);
+      }
+
+      .review-card {
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--r-md);
+        padding: var(--sp-md);
+        margin-bottom: var(--sp-sm);
+      }
+      .review-card:last-child {
+        margin-bottom: 0;
+      }
+      .review-card.is-mine {
+        border-color: var(--color-primary);
+        background: rgba(0, 122, 255, 0.03);
+      }
+      .review-card .rc-head {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--sp-sm);
+        margin-bottom: var(--sp-sm);
+      }
+      .review-card .rc-head .rc-meta {
+        flex: 1;
+        min-width: 0;
+      }
+      .review-card .rc-head .rc-name-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 2px;
+      }
+      .review-card .rc-head .rc-name {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .review-card .rc-head .rc-you-badge {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        background: var(--color-primary);
+        color: #fff;
+        padding: 1px 5px;
+        border-radius: var(--r-xs);
+      }
+      .review-card .rc-head .rc-flat {
+        font-size: 11px;
+        color: var(--color-text-2);
+      }
+      .review-card .rc-head .rc-date {
+        font-size: 10px;
+        color: var(--color-text-2);
+        white-space: nowrap;
+        flex: 0 0 auto;
+      }
+      .review-card .rc-stars {
+        margin-bottom: 6px;
+      }
+      .review-card .rc-body {
+        font-size: 13px;
+        line-height: 19px;
+        color: var(--color-text);
+      }
+      .review-card .rc-body.empty {
+        color: var(--color-text-2);
+        font-style: italic;
+      }
+
+      /* ---- Empty ---- */
+      .empty-reviews {
+        text-align: center;
+        padding: var(--sp-xl) var(--sp-md);
+      }
+      .empty-reviews .empty-icon {
+        font-size: 40px;
+        margin-bottom: var(--sp-sm);
+        opacity: 0.7;
+      }
+      .empty-reviews .t-sub1 {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .empty-reviews .t-sub2 {
+        font-size: 13px;
+        color: var(--color-text-2);
+        line-height: 19px;
+      }
+
+      /* ---- Action bar ---- */
+      .action-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 15;
+        display: flex;
+        gap: var(--sp-sm);
+        padding: var(--sp-md);
+        background: var(--color-bg);
+        border-top: 1px solid var(--color-border);
+        margin-top: auto;
+      }
+      .action-bar .btn {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <button class="back-btn" id="btnBack" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1>Reviews</h1>
+      </header>
+
+      <div id="root"></div>
+
+      <div class="action-bar" id="actionBar"></div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady) {
+            return Aptivo.onReady(init);
+          }
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30;line-height:1.6">' +
+              "<h2>common.js did not load</h2>" +
+              "<p>Check filename and folder — both files must sit side by side.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          const {
+            Store,
+            qs,
+            escapeHtml,
+            initials,
+            starsHtml,
+            categoryInfo,
+            fmtDate,
+            mountRoleSwitch,
+          } = Aptivo;
+
+          mountRoleSwitch();
+
+          const helperId = Aptivo.getParam("id");
+          const helper = Store.getHelper(helperId);
+          const store = Store.get();
+          const myFlat = store.currentFlat;
+
+          if (!helper) {
+            qs("#root").innerHTML = `
+              <div class="empty" style="padding:80px 17px;">
+                <div class="empty-icon">🔍</div>
+                <div class="t-sub1">Helper not found</div>
+              </div>`;
+            qs("#actionBar").style.display = "none";
+            return;
+          }
+
+          qs("#btnBack").onclick = () =>
+            history.length > 1
+              ? history.back()
+              : (location.href = "maid-profile.html?id=" + helper.id);
+
+          const cat = categoryInfo(helper.category);
+          const reviews = Store.getReviewsForHelper(helper.id);
+          const myReview = reviews.find((r) => r.reviewerFlat === myFlat);
+
+          /* ---- Distribution ---- */
+          const dist = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+          reviews.forEach((r) => {
+            const b = Math.max(1, Math.min(5, Math.round(r.rating)));
+            dist[b]++;
+          });
+          const distMax = Math.max(1, ...Object.values(dist));
+
+          /* ---- Render ---- */
+          const render = () => {
+            const overall = helper.rating.count > 0 ? helper.rating.overall : 0;
+            const count = helper.rating.count;
+
+            const summaryHtml = `
+              <div class="review-summary">
+                <div class="big-score">
+                  <div class="n">${count > 0 ? overall.toFixed(1) : "—"}</div>
+                  <div class="stars-row">${starsHtml(overall, "14px")}</div>
+                  <div class="cnt">${count} review${count === 1 ? "" : "s"}</div>
+                </div>
+                <div class="dist-bars">
+                  ${[5, 4, 3, 2, 1]
+                    .map(
+                      (s) => `
+                    <div class="dist-row">
+                      <span class="lbl">${s}★</span>
+                      <span class="bar"><span class="fill" style="width:${(dist[s] / distMax) * 100}%"></span></span>
+                      <span class="cnt">${dist[s]}</span>
+                    </div>`,
+                    )
+                    .join("")}
+                </div>
+              </div>`;
+
+            const myReviewHtml = myReview
+              ? `<div class="my-review-banner">
+                   <span class="check">✓</span>
+                   <span>You've already reviewed ${escapeHtml(helper.name.split(" ")[0])}. Tap <strong>Edit</strong> below to update your review.</span>
+                 </div>`
+              : "";
+
+            const reviewsHtml = reviews.length
+              ? `<div class="reviews-section">
+                   <div class="rev-title">All Reviews (${reviews.length})</div>
+                   ${reviews
+                     .map((r) => {
+                       const isMine = r.reviewerFlat === myFlat;
+                       return `
+                       <div class="review-card ${isMine ? "is-mine" : ""}">
+                         <div class="rc-head">
+                           <div class="avatar avatar-sm">${escapeHtml(initials(r.reviewerName))}</div>
+                           <div class="rc-meta">
+                             <div class="rc-name-row">
+                               <span class="rc-name">${escapeHtml(r.reviewerName)}</span>
+                               ${isMine ? `<span class="rc-you-badge">You</span>` : ""}
+                             </div>
+                             <div class="rc-flat">${escapeHtml(r.reviewerFlat)}</div>
+                           </div>
+                           <div class="rc-date">${fmtDate(r.at.slice(0, 10))}</div>
+                         </div>
+                         <div class="rc-stars">${starsHtml(r.rating, "14px")}</div>
+                         <div class="rc-body ${r.feedback ? "" : "empty"}">
+                           ${r.feedback ? escapeHtml(r.feedback) : "No written feedback"}
+                         </div>
+                       </div>`;
+                     })
+                     .join("")}
+                 </div>`
+              : `<div class="empty-reviews">
+                   <div class="empty-icon">💬</div>
+                   <div class="t-sub1">No reviews yet</div>
+                   <div class="t-sub2">Be the first to share your experience with ${escapeHtml(helper.name.split(" ")[0])}.</div>
+                 </div>`;
+
+            qs("#root").innerHTML = `
+              <div class="helper-strip">
+                <div class="avatar" style="background:${cat.accent}">${escapeHtml(initials(helper.name))}</div>
+                <div class="info">
+                  <div class="name">${escapeHtml(helper.name)}</div>
+                  <div class="sub">${cat.icon} ${cat.label} · ${escapeHtml(helper.maidCode)}</div>
+                </div>
+              </div>
+              ${summaryHtml}
+              ${myReviewHtml}
+              ${reviewsHtml}
+            `;
+
+            /* ---- Action bar ---- */
+            qs("#actionBar").innerHTML = myReview
+              ? `<button class="btn btn-secondary" id="btnBack2" type="button">Back to profile</button>
+                 <button class="btn btn-primary" id="btnEditReview" type="button">Edit my review</button>`
+              : `<button class="btn btn-secondary" id="btnBack2" type="button">Back to profile</button>
+                 <button class="btn btn-primary" id="btnSubmitReview" type="button">Write a review</button>`;
+
+            qs("#btnBack2").onclick = () =>
+              (location.href = "maid-profile.html?id=" + helper.id);
+
+            const submitBtn = qs("#btnSubmitReview");
+            if (submitBtn)
+              submitBtn.onclick = () =>
+                (location.href = "submit-review.html?id=" + helper.id);
+
+            const editBtn = qs("#btnEditReview");
+            if (editBtn)
+              editBtn.onclick = () =>
+                (location.href =
+                  "submit-review.html?id=" + helper.id + "&edit=1");
+          };
+
+          render();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

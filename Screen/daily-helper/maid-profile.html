@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Aptivo — Helper Profile</title>
+    <link rel="stylesheet" href="common.css" />
+    <script src="common.js" defer></script>
+    <style>
+      /* ---- Hero ---- */
+      .profile-hero {
+        padding: var(--sp-lg) var(--sp-md) var(--sp-md);
+        display: flex;
+        align-items: flex-start;
+        gap: var(--sp-md);
+        border-bottom: 1px solid var(--color-border);
+        position: relative;
+      }
+      .profile-hero .avatar-xl {
+        width: 72px;
+        height: 72px;
+        font-size: 26px;
+        flex: 0 0 auto;
+      }
+      .profile-hero .hero-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .profile-hero .hero-name {
+        font-size: 20px;
+        line-height: 26px;
+        font-weight: 700;
+        margin: 0 0 2px;
+      }
+      .profile-hero .hero-meta {
+        font-size: 12px;
+        color: var(--color-text-2);
+        line-height: 17px;
+        margin-bottom: 6px;
+      }
+      .profile-hero .hero-meta .pass-id {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--color-surface);
+        color: var(--color-text);
+        padding: 2px 7px;
+        border-radius: var(--r-xs);
+        font-size: 11px;
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      .profile-hero .hero-tags {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .category-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 9px;
+        border-radius: var(--r-pill);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      /* ---- Section ---- */
+      .section {
+        padding: var(--sp-md);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .section:last-child {
+        border-bottom: none;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: var(--sp-md);
+      }
+      .section-title h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .section-title .link {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-primary);
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 4px;
+      }
+
+      /* ---- Rating summary card ---- */
+      .rating-card {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-lg);
+        background: var(--color-surface);
+        border-radius: var(--r-md);
+        padding: var(--sp-md);
+      }
+      .rating-card .rating-big {
+        text-align: center;
+        min-width: 84px;
+      }
+      .rating-card .rating-big .num {
+        font-size: 36px;
+        line-height: 40px;
+        font-weight: 700;
+        color: var(--color-text);
+      }
+      .rating-card .rating-big .stars-row {
+        margin-top: 2px;
+      }
+      .rating-card .rating-big .count {
+        font-size: 11px;
+        color: var(--color-text-2);
+        margin-top: 2px;
+      }
+      .rating-card .rating-breakdown {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .rating-card .rating-breakdown .br-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .rating-card .rating-breakdown .br-row .br-star {
+        font-size: 10px;
+        color: var(--color-text-2);
+        width: 20px;
+        flex: 0 0 auto;
+      }
+      .rating-card .rating-breakdown .br-row .br-bar {
+        flex: 1;
+        height: 5px;
+        background: var(--color-surface-alt);
+        border-radius: var(--r-pill);
+        overflow: hidden;
+      }
+      .rating-card .rating-breakdown .br-row .br-fill {
+        height: 100%;
+        background: #ffb800;
+        border-radius: var(--r-pill);
+      }
+      .rating-card .rating-breakdown .br-row .br-count {
+        font-size: 10px;
+        color: var(--color-text-2);
+        width: 18px;
+        text-align: right;
+        flex: 0 0 auto;
+      }
+
+      /* No ratings state */
+      .rating-empty {
+        background: var(--color-surface);
+        border-radius: var(--r-md);
+        padding: var(--sp-md);
+        text-align: center;
+        color: var(--color-text-2);
+        font-size: 13px;
+      }
+
+      /* ---- Attendance summary (tiles) ---- */
+      .att-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--sp-sm);
+        margin-bottom: var(--sp-md);
+      }
+      .att-tile {
+        background: var(--color-surface);
+        border-radius: var(--r-sm);
+        padding: var(--sp-sm);
+        text-align: center;
+      }
+      .att-tile .a-num {
+        font-size: 18px;
+        line-height: 22px;
+        font-weight: 700;
+      }
+      .att-tile .a-lbl {
+        font-size: 10px;
+        color: var(--color-text-2);
+        margin-top: 2px;
+        line-height: 14px;
+      }
+      .att-tile.present .a-num {
+        color: var(--color-success);
+      }
+      .att-tile.absent .a-num {
+        color: var(--color-danger);
+      }
+      .att-tile.leave .a-num {
+        color: var(--color-warning);
+      }
+
+      .last-att {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        background: var(--color-surface);
+        border-radius: var(--r-sm);
+        font-size: 12px;
+      }
+      .last-att .la-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--color-text-2);
+      }
+      .last-att .la-status {
+        font-weight: 600;
+      }
+
+      .see-attendance-btn {
+        width: 100%;
+        margin-top: var(--sp-md);
+      }
+
+      /* ---- Gifts ---- */
+      .gift-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-sm);
+      }
+      .gift-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        background: var(--color-surface);
+        border: 1px solid transparent;
+        border-radius: var(--r-sm);
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          transform 0.12s;
+      }
+      .gift-item:hover {
+        border-color: var(--color-border);
+      }
+      .gift-item:active {
+        transform: scale(0.985);
+      }
+      .gift-photo {
+        width: 46px;
+        height: 46px;
+        border-radius: var(--r-xs);
+        object-fit: cover;
+        flex: 0 0 auto;
+        background: var(--color-bg);
+      }
+      .gift-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .gift-remark {
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 16px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .gift-meta {
+        font-size: 10px;
+        color: var(--color-text-2);
+        margin-top: 2px;
+      }
+
+      .gift-empty {
+        padding: 18px 12px;
+        text-align: center;
+        background: var(--color-surface);
+        border-radius: var(--r-md);
+        font-size: 12px;
+        line-height: 17px;
+        color: var(--color-text-2);
+      }
+      .gift-empty .ge-ico {
+        display: block;
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+
+      /* Gift form (inside sheet) */
+      .gift-form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .gift-file-input {
+        display: none;
+      }
+      .gift-upload {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 16px 12px;
+        border: 1.5px dashed var(--color-border);
+        border-radius: var(--r-sm);
+        background: var(--color-surface);
+        font-family: var(--font);
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .gift-upload:hover {
+        border-color: var(--color-primary);
+        background: rgba(0, 122, 255, 0.04);
+      }
+      .gift-upload-ico {
+        font-size: 20px;
+        line-height: 1;
+        margin-bottom: 2px;
+      }
+      .gift-upload-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .gift-upload-sub {
+        font-size: 11px;
+        color: var(--color-text-2);
+      }
+
+      .gift-preview-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--r-sm);
+        background: var(--color-bg);
+      }
+      .gift-preview-img {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--r-xs);
+        object-fit: cover;
+        flex: 0 0 auto;
+      }
+      .gift-preview-name {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .gift-preview-remove {
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        color: var(--color-danger);
+        font-size: 15px;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+        border-radius: var(--r-xs);
+        display: grid;
+        place-items: center;
+      }
+      .gift-preview-remove:hover {
+        background: rgba(255, 59, 48, 0.08);
+      }
+
+      .gift-label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-text-2);
+      }
+      .gift-label .req {
+        color: var(--color-danger);
+        font-size: 14px;
+        line-height: 1;
+      }
+
+      .gift-hint {
+        font-size: 11px;
+        line-height: 15px;
+        color: var(--color-text-2);
+      }
+
+      /* Gift detail (sheet) */
+      .gift-detail {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .gift-detail-img {
+        width: 100%;
+        max-height: 320px;
+        object-fit: cover;
+        border-radius: var(--r-sm);
+        background: var(--color-surface);
+      }
+      .gift-detail-remark {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+      }
+      .gift-detail-meta {
+        font-size: 11px;
+        color: var(--color-text-2);
+      }
+
+      /* ---- Info rows ---- */
+      .info-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--color-border);
+        font-size: 13px;
+      }
+      .info-row:last-child {
+        border-bottom: none;
+      }
+      .info-row .k {
+        color: var(--color-text-2);
+        flex: 0 0 auto;
+      }
+      .info-row .v {
+        font-weight: 600;
+        text-align: right;
+      }
+
+      /* ---- Time slots ---- */
+      .slot-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .slot-list .slot-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(0, 122, 255, 0.08);
+        color: var(--color-primary);
+        padding: 5px 10px;
+        border-radius: var(--r-pill);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      /* ---- Review preview ---- */
+      .review-preview {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-sm);
+      }
+      .review-item {
+        padding: 12px;
+        background: var(--color-surface);
+        border-radius: var(--r-sm);
+      }
+      .review-item .review-hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      .review-item .review-from {
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .review-item .review-date {
+        font-size: 10px;
+        color: var(--color-text-2);
+      }
+      .review-item .review-body {
+        font-size: 12px;
+        line-height: 18px;
+        color: var(--color-text);
+      }
+      .review-item .review-stars {
+        font-size: 12px;
+        color: #ffb800;
+        margin-bottom: 4px;
+      }
+
+      /* ---- Household status banner ---- */
+      .household-banner {
+        margin: 0 var(--sp-md);
+        margin-top: var(--sp-md);
+        background: rgba(52, 199, 89, 0.08);
+        border: 1px solid rgba(52, 199, 89, 0.25);
+        border-radius: var(--r-sm);
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--color-success);
+        line-height: 17px;
+      }
+      .household-banner .check {
+        font-weight: 700;
+        font-size: 14px;
+      }
+
+      /* ---- Action bar ---- */
+      .action-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 15;
+        display: flex;
+        gap: var(--sp-sm);
+        padding: var(--sp-md);
+        background: var(--color-bg);
+        border-top: 1px solid var(--color-border);
+        margin-top: auto;
+      }
+      .action-bar .btn {
+        flex: 1;
+      }
+      .action-bar .btn.btn-icon {
+        flex: 0 0 52px;
+        padding: 11px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <button class="back-btn" id="btnBack" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1 id="headerTitle">Profile</h1>
+        <button class="header-action" id="btnShare" type="button">Share</button>
+      </header>
+
+      <div id="root"></div>
+
+      <div class="action-bar" id="actionBar"></div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady) {
+            return Aptivo.onReady(init);
+          }
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30;line-height:1.6">' +
+              "<h2>common.js did not load</h2>" +
+              "<p>Check filename and folder — both files must sit side by side.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          const {
+            Store,
+            qs,
+            qsa,
+            escapeHtml,
+            initials,
+            starsHtml,
+            statusPill,
+            categoryInfo,
+            fmtDate,
+            toast,
+            confirm,
+            openSheet,
+            closeSheet,
+            mountRoleSwitch,
+          } = Aptivo;
+
+          mountRoleSwitch();
+
+          const helperId = Aptivo.getParam("id");
+          const helper = Store.getHelper(helperId);
+          const store = Store.get();
+          const myFlat = store.currentFlat;
+
+          if (!helper) {
+            qs("#root").innerHTML = `
+              <div class="empty" style="padding:80px 17px;">
+                <div class="empty-icon">🔍</div>
+                <div class="t-sub1">Helper not found</div>
+                <div class="t-body2 muted mt-sm">This profile may have been removed.</div>
+              </div>`;
+            qs("#actionBar").style.display = "none";
+            qs("#btnBack").onclick = () =>
+              (location.href = "daily-helpers-main.html");
+            return;
+          }
+
+          const cat = categoryInfo(helper.category);
+          qs("#headerTitle").textContent = helper.name.split(" ")[0];
+          qs("#btnBack").onclick = () =>
+            history.length > 1
+              ? history.back()
+              : (location.href =
+                  "maid-listing.html?category=" + helper.category);
+
+          const inHousehold = helper.associatedWith.includes(myFlat);
+
+          /* ---- Review data ---- */
+          const reviews = Store.getReviewsForHelper(helper.id);
+          const ratingCount = helper.rating.count;
+          const ratingOverall = helper.rating.overall;
+
+          /* Distribution: count of each star bucket */
+          const dist = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+          reviews.forEach((r) => {
+            const b = Math.max(1, Math.min(5, Math.round(r.rating)));
+            dist[b]++;
+          });
+          const distMax = Math.max(1, ...Object.values(dist));
+
+          /* ---- Attendance derived ---- */
+          const attPresent = helper.attendance.present;
+          const attTotal = helper.attendance.total;
+          const attAbsent = Math.max(0, attTotal - attPresent);
+          const attPercent =
+            attTotal > 0 ? Math.round((attPresent / attTotal) * 100) : null;
+          const lastDate = helper.attendance.lastDate;
+          const lastStatus = helper.attendance.lastStatus;
+
+          /* ---- Render ---- */
+          const render = () => {
+            const tagBg = cat.accent + "1a";
+            const tagColor = cat.accent;
+
+            /* Gifts given by me to this helper (only when in household) */
+            const myGifts = inHousehold ? readMyGifts() : [];
+
+            const heroHtml = `
+              <div class="profile-hero">
+                <div class="avatar avatar-xl" style="background:${cat.accent}">${escapeHtml(initials(helper.name))}</div>
+                <div class="hero-info">
+                  <h2 class="hero-name">${escapeHtml(helper.name)}</h2>
+                  <div class="hero-meta">
+                    <span class="pass-id">🎫 ${escapeHtml(helper.maidCode)}</span>
+                    ${escapeHtml(helper.society)}
+                  </div>
+                  <div class="hero-tags">
+                    <span class="category-tag" style="background:${tagBg};color:${tagColor}">${cat.icon} ${cat.label}</span>
+                    ${inHousehold ? `<span class="pill pill-success">Added to household</span>` : ""}
+                  </div>
+                </div>
+              </div>`;
+
+            const householdBannerHtml = inHousehold
+              ? `<div class="household-banner">
+                   <span class="check">✓</span>
+                   <span>This helper is in your household. You'll see their attendance and can submit reviews.</span>
+                 </div>`
+              : "";
+
+            /* Rating card */
+            const ratingHtml = `
+              <div class="section">
+                <div class="section-title">
+                  <h2>Rating & Reviews</h2>
+                  <button class="link" id="seeReviews" type="button">See all (${reviews.length}) ›</button>
+                </div>
+                ${
+                  ratingCount > 0
+                    ? `<div class="rating-card">
+                        <div class="rating-big">
+                          <div class="num">${ratingOverall.toFixed(1)}</div>
+                          <div class="stars-row">${starsHtml(ratingOverall, "14px")}</div>
+                          <div class="count">${ratingCount} review${ratingCount === 1 ? "" : "s"}</div>
+                        </div>
+                        <div class="rating-breakdown">
+                          ${[5, 4, 3, 2, 1]
+                            .map(
+                              (s) => `
+                            <div class="br-row">
+                              <span class="br-star">${s}★</span>
+                              <span class="br-bar"><span class="br-fill" style="width:${(dist[s] / distMax) * 100}%"></span></span>
+                              <span class="br-count">${dist[s]}</span>
+                            </div>`,
+                            )
+                            .join("")}
+                        </div>
+                      </div>`
+                    : `<div class="rating-empty">No reviews yet. Be the first to rate ${escapeHtml(helper.name.split(" ")[0])}!</div>`
+                }
+              </div>`;
+
+            /* Attendance summary */
+            const attendanceHtml = `
+              <div class="section">
+                <div class="section-title">
+                  <h2>Attendance</h2>
+                  <button class="link" id="seeAttendance" type="button">View calendar ›</button>
+                </div>
+                <div class="att-grid">
+                  <div class="att-tile present">
+                    <div class="a-num">${attPresent}</div>
+                    <div class="a-lbl">Present</div>
+                  </div>
+                  <div class="att-tile absent">
+                    <div class="a-num">${attAbsent}</div>
+                    <div class="a-lbl">Absent</div>
+                  </div>
+                  <div class="att-tile leave">
+                    <div class="a-num">${attPercent === null ? "—" : attPercent + "%"}</div>
+                    <div class="a-lbl">Attendance</div>
+                  </div>
+                </div>
+                ${
+                  attTotal > 0
+                    ? `<div class="last-att">
+                        <span class="la-left">📅 Last attendance: ${fmtDate(lastDate)}</span>
+                        ${statusPill(lastStatus)}
+                      </div>`
+                    : `<div class="last-att"><span class="la-left">No attendance records yet</span></div>`
+                }
+                <button class="btn btn-secondary see-attendance-btn" id="btnCalendar" type="button">
+                  📅 View full attendance calendar
+                </button>
+              </div>`;
+
+            /* Gifts given by me — only visible to my household */
+            const giftsHtml = inHousehold
+              ? `<div class="section">
+                   <div class="section-title">
+                     <h2>Gifts given</h2>
+                     <button class="link" id="btnGiveGift" type="button">+ Give gift</button>
+                   </div>
+                   ${
+                     myGifts.length
+                       ? `<div class="gift-list">
+                           ${myGifts
+                             .map(
+                               (g, i) => `
+                             <div class="gift-item" data-gift="${i}" role="button" tabindex="0">
+                               <img class="gift-photo" src="${g.photo}" alt="Gift" />
+                               <div class="gift-info">
+                                 <div class="gift-remark">${escapeHtml(g.remark)}</div>
+                                 <div class="gift-meta">Given on ${fmtDate(g.at.slice(0, 10))} · Only visible to you</div>
+                               </div>
+                             </div>`,
+                             )
+                             .join("")}
+                         </div>`
+                       : `<div class="gift-empty">
+                            <span class="ge-ico">🎁</span>
+                            No gifts given yet.<br/>
+                            Recognise ${escapeHtml(helper.name.split(" ")[0])}'s work with a small gift and keep a note of it.
+                          </div>`
+                   }
+                 </div>`
+              : "";
+
+            /* Info rows */
+            const infoHtml = `
+              <div class="section">
+                <div class="section-title"><h2>About ${escapeHtml(helper.name.split(" ")[0])}</h2></div>
+                <div class="info-row">
+                  <span class="k">Role</span>
+                  <span class="v">${cat.label}</span>
+                </div>
+                <div class="info-row">
+                  <span class="k">Work experience</span>
+                  <span class="v">${helper.workExperienceYears} year${helper.workExperienceYears === 1 ? "" : "s"}</span>
+                </div>
+                <div class="info-row">
+                  <span class="k">Society</span>
+                  <span class="v">${escapeHtml(helper.society)}</span>
+                </div>
+                <div class="info-row">
+                  <span class="k">MyGate Pass</span>
+                  <span class="v">${escapeHtml(helper.maidCode)}</span>
+                </div>
+                <div class="info-row">
+                  <span class="k">Phone</span>
+                  <span class="v">${escapeHtml(helper.phone)}</span>
+                </div>
+              </div>`;
+
+            /* Time slots */
+            const slotsHtml =
+              helper.timeSlots && helper.timeSlots.length
+                ? `<div class="section">
+                   <div class="section-title"><h2>Available Time Slots</h2></div>
+                   <div class="slot-list">
+                     ${helper.timeSlots.map((s) => `<span class="slot-item">⏰ ${escapeHtml(s)}</span>`).join("")}
+                   </div>
+                 </div>`
+                : "";
+
+            /* Review preview (top 2) */
+            const reviewPreviewHtml = reviews.length
+              ? `<div class="section">
+                   <div class="section-title">
+                     <h2>Recent Reviews</h2>
+                     <button class="link" id="seeAllReviews2" type="button">View all ›</button>
+                   </div>
+                   <div class="review-preview">
+                     ${reviews
+                       .slice(0, 2)
+                       .map(
+                         (r) => `
+                       <div class="review-item">
+                         <div class="review-hd">
+                           <span class="review-from">${escapeHtml(r.reviewerName)} · ${escapeHtml(r.reviewerFlat)}</span>
+                           <span class="review-date">${fmtDate(r.at.slice(0, 10))}</span>
+                         </div>
+                         <div class="review-stars">${"★".repeat(Math.round(r.rating))}${"☆".repeat(5 - Math.round(r.rating))}</div>
+                         <div class="review-body">${escapeHtml(r.feedback || "No written feedback.")}</div>
+                       </div>`,
+                       )
+                       .join("")}
+                   </div>
+                 </div>`
+              : "";
+
+            qs("#root").innerHTML =
+              heroHtml +
+              householdBannerHtml +
+              ratingHtml +
+              attendanceHtml +
+              giftsHtml +
+              infoHtml +
+              slotsHtml +
+              reviewPreviewHtml;
+
+            /* ---- Wire review links ---- */
+            const seeReviews = qs("#seeReviews");
+            if (seeReviews)
+              seeReviews.onclick = () =>
+                (location.href = "review-listing.html?id=" + helper.id);
+            const seeAll2 = qs("#seeAllReviews2");
+            if (seeAll2)
+              seeAll2.onclick = () =>
+                (location.href = "review-listing.html?id=" + helper.id);
+
+            /* ---- Wire attendance links ---- */
+            const seeAttendance = qs("#seeAttendance");
+            if (seeAttendance)
+              seeAttendance.onclick = () =>
+                (location.href = "maid-attendance.html?id=" + helper.id);
+            const btnCalendar = qs("#btnCalendar");
+            if (btnCalendar)
+              btnCalendar.onclick = () =>
+                (location.href = "maid-attendance.html?id=" + helper.id);
+
+            /* ---- Wire gifts ---- */
+            const giveGiftBtn = qs("#btnGiveGift");
+            if (giveGiftBtn) giveGiftBtn.onclick = openGiveGiftSheet;
+            qsa("[data-gift]").forEach((el) => {
+              const open = () =>
+                openGiftDetail(myGifts[Number(el.dataset.gift)]);
+              el.onclick = open;
+              el.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  open();
+                }
+              };
+            });
+
+            /* ---- Action bar ---- */
+            if (inHousehold) {
+              qs("#actionBar").innerHTML = `
+                <button class="btn btn-secondary" id="btnReview" type="button">Write review</button>
+                <button class="btn btn-primary" id="btnRemoveHousehold" type="button">Remove from household</button>`;
+              qs("#btnReview").onclick = () =>
+                (location.href = "submit-review.html?id=" + helper.id);
+              qs("#btnRemoveHousehold").onclick = async () => {
+                const ok = await confirm({
+                  title: "Remove from household?",
+                  message: `This will remove ${helper.name} from your household helper list. Their attendance and reviews remain visible.`,
+                  okText: "Remove",
+                  danger: true,
+                });
+                if (!ok) return;
+                Store.removeFromHousehold(helper.id);
+                toast(helper.name + " removed");
+                setTimeout(() => location.reload(), 400);
+              };
+            } else {
+              qs("#actionBar").innerHTML = `
+                <button class="btn btn-secondary btn-icon" id="btnReviewIcon" type="button" title="Write a review">★</button>
+                <button class="btn btn-primary" id="btnAddHousehold" type="button">Add to Household</button>`;
+              qs("#btnReviewIcon").onclick = () =>
+                (location.href = "submit-review.html?id=" + helper.id);
+              qs("#btnAddHousehold").onclick = async () => {
+                const ok = await confirm({
+                  title: "Add to household?",
+                  message: `Add ${helper.name} to your household helper list? You'll be able to track attendance and mark them as your regular ${cat.label.toLowerCase()}.`,
+                  okText: "Add",
+                });
+                if (!ok) return;
+                Store.addToHousehold(helper.id);
+                toast(helper.name + " added to your household");
+                setTimeout(() => {
+                  location.href =
+                    "add-to-household-confirm.html?id=" + helper.id;
+                }, 400);
+              };
+            }
+          };
+
+          /* ------------------------------------------------------------------
+             GIFTS
+             Stored in the store as `store.gifts`:
+               { id, helperId, flat, photo (data URL), remark, at (ISO) }
+             Only records whose `flat` matches my current flat are ever read,
+             so residents can never see each other's gifts.
+             ------------------------------------------------------------------ */
+
+          /* Read only the gifts I have given to this helper. */
+          const readMyGifts = () => {
+            const s = Store.get();
+            const all = Array.isArray(s.gifts) ? s.gifts : [];
+            return all
+              .filter((g) => g.helperId === helper.id && g.flat === myFlat)
+              .sort((a, b) => (a.at < b.at ? 1 : -1));
+          };
+
+          /* Persist a new gift for this helper, given by me. */
+          const saveGift = ({ photo, remark }) => {
+            try {
+              const s = Store.get();
+              if (!Array.isArray(s.gifts)) s.gifts = [];
+              s.gifts.push({
+                id:
+                  "gift_" +
+                  Date.now() +
+                  "_" +
+                  Math.random().toString(36).slice(2, 6),
+                helperId: helper.id,
+                flat: myFlat,
+                photo,
+                remark,
+                at: new Date().toISOString(),
+              });
+              Store.set(s);
+              return true;
+            } catch (e) {
+              toast("Could not save the gift — storage may be full");
+              return false;
+            }
+          };
+
+          /* Compress + convert an image file to a data URL so it can be
+             stored (and displayed) without a backend. */
+          const readPhotoAsDataUrl = (file) =>
+            new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                  const MAX = 900;
+                  let w = img.width;
+                  let h = img.height;
+                  if (w > MAX || h > MAX) {
+                    const ratio = Math.min(MAX / w, MAX / h);
+                    w = Math.round(w * ratio);
+                    h = Math.round(h * ratio);
+                  }
+                  const canvas = document.createElement("canvas");
+                  canvas.width = w;
+                  canvas.height = h;
+                  canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                  try {
+                    resolve(canvas.toDataURL("image/jpeg", 0.72));
+                  } catch (e) {
+                    resolve(reader.result);
+                  }
+                };
+                img.onerror = () => resolve(reader.result);
+                img.src = reader.result;
+              };
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+
+          /* Bottom sheet — attach a gift photo + write a remark. */
+          const openGiveGiftSheet = () => {
+            let draftPhoto = null;
+            let draftRemark = "";
+
+            const html = `
+              <div class="gift-form">
+                <button class="gift-upload" id="giftUploadBtn" type="button">
+                  <span class="gift-upload-ico">🎁</span>
+                  <span class="gift-upload-title">Tap to add a photo of the gift</span>
+                  <span class="gift-upload-sub">JPG or PNG · up to 5 MB</span>
+                </button>
+                <input class="gift-file-input" id="giftPhotoInput" type="file" accept="image/*" />
+                <div id="giftPreviewWrap"></div>
+
+                <label class="gift-label">Remark <span class="req">*</span></label>
+                <textarea class="input" id="giftRemark" rows="3" maxlength="200" placeholder="e.g. Diwali bonus — thank you for your hard work!"></textarea>
+                <div class="counter"><span id="giftRemarkCount">0</span>/200</div>
+
+                <div class="gift-hint">Only you will be able to see the gifts you've given.</div>
+
+                <button class="btn btn-primary" id="giftSubmit" type="button" style="width:100%" disabled>
+                  Save gift
+                </button>
+              </div>`;
+
+            openSheet(
+              "Give a gift · " + helper.name.split(" ")[0],
+              html,
+              () => {},
+            );
+
+            /* Wire after the sheet has been inserted. */
+            setTimeout(() => {
+              const uploadBtn = qs("#giftUploadBtn");
+              const input = qs("#giftPhotoInput");
+              const previewWrap = qs("#giftPreviewWrap");
+              const remarkEl = qs("#giftRemark");
+              const countEl = qs("#giftRemarkCount");
+              const submitBtn = qs("#giftSubmit");
+              if (!uploadBtn || !submitBtn) return;
+
+              const refreshState = () => {
+                submitBtn.disabled = !(
+                  draftPhoto && draftRemark.trim().length >= 2
+                );
+              };
+
+              const renderPreview = () => {
+                previewWrap.innerHTML = draftPhoto
+                  ? `<div class="gift-preview-row">
+                       <img class="gift-preview-img" src="${draftPhoto}" alt="" />
+                       <span class="gift-preview-name">Gift photo attached</span>
+                       <button class="gift-preview-remove" id="giftPreviewRemove" type="button" aria-label="Remove photo">✕</button>
+                     </div>`
+                  : "";
+                const rm = qs("#giftPreviewRemove");
+                if (rm)
+                  rm.onclick = () => {
+                    draftPhoto = null;
+                    renderPreview();
+                    refreshState();
+                  };
+              };
+
+              uploadBtn.onclick = () => input.click();
+
+              input.onchange = async () => {
+                const file = input.files && input.files[0];
+                input.value = "";
+                if (!file) return;
+                if (!/^image\//.test(file.type)) {
+                  toast("Please choose an image");
+                  return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                  toast("Image is larger than 5 MB");
+                  return;
+                }
+                try {
+                  draftPhoto = await readPhotoAsDataUrl(file);
+                  renderPreview();
+                  refreshState();
+                } catch (e) {
+                  toast("Could not read the image");
+                }
+              };
+
+              remarkEl.oninput = () => {
+                draftRemark = remarkEl.value;
+                countEl.textContent = draftRemark.length;
+                refreshState();
+              };
+
+              submitBtn.onclick = () => {
+                const remark = draftRemark.trim();
+                if (!draftPhoto) {
+                  toast("Please attach a photo of the gift");
+                  return;
+                }
+                if (remark.length < 2) {
+                  toast("Please add a short remark");
+                  return;
+                }
+                if (!saveGift({ photo: draftPhoto, remark })) return;
+                closeSheet();
+                toast("Gift saved");
+                render();
+              };
+            }, 0);
+          };
+
+          /* Bottom sheet — view a past gift in full. */
+          const openGiftDetail = (gift) => {
+            if (!gift) return;
+            openSheet(
+              "Gift details",
+              `<div class="gift-detail">
+                 <img class="gift-detail-img" src="${gift.photo}" alt="Gift" />
+                 <div class="gift-detail-remark">${escapeHtml(gift.remark)}</div>
+                 <div class="gift-detail-meta">Given on ${fmtDate(gift.at.slice(0, 10))} · Only visible to you</div>
+               </div>`,
+              () => {},
+            );
+          };
+
+          /* ---- Header Share ---- */
+          qs("#btnShare").onclick = () => {
+            toast("Share link copied (mock)");
+          };
+
+          render();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

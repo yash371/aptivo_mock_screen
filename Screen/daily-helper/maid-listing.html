@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Aptivo — Helpers Listing</title>
+    <link rel="stylesheet" href="common.css" />
+    <script src="common.js" defer></script>
+    <style>
+      /* ---- Category strip ---- */
+      .category-strip {
+        padding: var(--sp-sm) var(--sp-md);
+        border-bottom: 1px solid var(--color-border);
+        background: var(--color-bg);
+        overflow-x: auto;
+        scrollbar-width: none;
+        display: flex;
+        gap: 6px;
+      }
+      .category-strip::-webkit-scrollbar {
+        display: none;
+      }
+      .cat-chip {
+        flex: 0 0 auto;
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        border-radius: var(--r-pill);
+        padding: 6px 12px;
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-text-2);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+        transition: all 0.15s;
+      }
+      .cat-chip:hover {
+        border-color: var(--color-primary);
+      }
+      .cat-chip.active {
+        background: var(--color-primary);
+        color: #fff;
+        border-color: var(--color-primary);
+      }
+      .cat-chip .ci {
+        font-size: 13px;
+      }
+
+      /* ---- Search bar ---- */
+      .search-wrap {
+        padding: var(--sp-md) var(--sp-md) var(--sp-sm);
+      }
+
+      /* ---- Filter chips row ---- */
+      .filters-wrap {
+        padding: 0 var(--sp-md) var(--sp-sm);
+      }
+      .filter-chips {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 2px 0;
+        scrollbar-width: none;
+      }
+      .filter-chips::-webkit-scrollbar {
+        display: none;
+      }
+
+      .filter-chip {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        border-radius: var(--r-pill);
+        padding: 7px 12px;
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-text-2);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.15s;
+      }
+      .filter-chip:hover {
+        border-color: var(--color-primary);
+      }
+      .filter-chip.on {
+        background: rgba(0, 122, 255, 0.1);
+        color: var(--color-primary);
+        border-color: var(--color-primary);
+      }
+      .filter-chip .ico {
+        font-size: 13px;
+      }
+      .filter-chip .chip-x {
+        margin-left: 4px;
+        font-weight: 700;
+        opacity: 0.7;
+      }
+      .filter-chip .count-mini {
+        font-size: 10px;
+        background: rgba(255, 255, 255, 0.5);
+        padding: 0 5px;
+        border-radius: var(--r-pill);
+        font-weight: 700;
+      }
+      .filter-chip.on .count-mini {
+        background: rgba(0, 122, 255, 0.15);
+      }
+
+      /* ---- Active filter summary ---- */
+      .active-summary {
+        padding: 0 var(--sp-md);
+        margin-top: var(--sp-sm);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-sm);
+      }
+      .active-summary .count-line {
+        font-size: 12px;
+        color: var(--color-text-2);
+      }
+      .active-summary .count-line strong {
+        color: var(--color-text);
+      }
+      .active-summary .clear-all {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-primary);
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 4px;
+      }
+
+      /* ---- Info note ---- */
+      .pending-note {
+        margin: var(--sp-sm) var(--sp-md) 0;
+        background: rgba(0, 122, 255, 0.05);
+        border: 1px solid rgba(0, 122, 255, 0.15);
+        border-radius: var(--r-sm);
+        padding: 8px 12px;
+        font-size: 11px;
+        line-height: 16px;
+        color: var(--color-primary);
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+      }
+      .pending-note .ico {
+        font-size: 12px;
+        flex: 0 0 auto;
+      }
+
+      /* ---- Listing ---- */
+      .listing {
+        padding: 0 var(--sp-md) var(--sp-md);
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-sm);
+        margin-top: var(--sp-md);
+      }
+      .helper-card {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--sp-md);
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--r-md);
+        padding: var(--sp-md);
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      .helper-card:hover {
+        border-color: var(--color-primary);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      }
+      .helper-card:active {
+        transform: scale(0.995);
+      }
+      .helper-card .avatar {
+        width: 48px;
+        height: 48px;
+        font-size: 16px;
+      }
+      .helper-card .info {
+        flex: 1;
+        min-width: 0;
+      }
+      .helper-card .name-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 2px;
+        flex-wrap: wrap;
+      }
+      .helper-card .name {
+        font-size: 15px;
+        line-height: 20px;
+        font-weight: 600;
+      }
+      .helper-card .badge-new {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        background: rgba(52, 199, 89, 0.12);
+        color: var(--color-success);
+        padding: 2px 6px;
+        border-radius: var(--r-xs);
+      }
+      .helper-card .badge-in-household {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        background: rgba(0, 122, 255, 0.1);
+        color: var(--color-primary);
+        padding: 2px 6px;
+        border-radius: var(--r-xs);
+      }
+      .helper-card .meta {
+        font-size: 12px;
+        color: var(--color-text-2);
+        margin-bottom: 6px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .helper-card .meta .rate-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        color: var(--color-text);
+        font-weight: 600;
+      }
+      .helper-card .meta .rate-inline .star {
+        color: #ffb800;
+      }
+      .helper-card .slots-row {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .helper-card .slot-pill {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: var(--r-xs);
+        background: var(--color-surface);
+        color: var(--color-text-2);
+      }
+      .helper-card .chev {
+        color: var(--color-border);
+        font-size: 18px;
+        align-self: center;
+        flex: 0 0 auto;
+      }
+
+      /* ---- Loading skeletons ---- */
+      .skeleton-card {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--sp-md);
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--r-md);
+        padding: var(--sp-md);
+      }
+      .skeleton-card .sk-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--r-pill);
+      }
+      .skeleton-card .sk-body {
+        flex: 1;
+      }
+      .skeleton-card .sk-line {
+        height: 12px;
+        margin-bottom: 8px;
+      }
+      .skeleton-card .sk-line.short {
+        width: 60%;
+      }
+
+      /* ---- Empty / error ---- */
+      .state-block {
+        padding: var(--sp-xxl) var(--sp-md);
+        text-align: center;
+      }
+      .state-block .state-icon {
+        font-size: 44px;
+        margin-bottom: var(--sp-sm);
+        opacity: 0.7;
+      }
+      .state-block .state-title {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .state-block .state-sub {
+        font-size: 13px;
+        color: var(--color-text-2);
+        line-height: 19px;
+        margin-bottom: var(--sp-md);
+      }
+
+      /* ---- Time slot sheet ---- */
+      .slot-options {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .slot-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        border-radius: var(--r-sm);
+        cursor: pointer;
+        transition: all 0.15s;
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .slot-option:hover {
+        border-color: var(--color-primary);
+      }
+      .slot-option.on {
+        border-color: var(--color-primary);
+        background: rgba(0, 122, 255, 0.06);
+      }
+      .slot-option .slot-times {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .slot-option .slot-tag {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: var(--r-xs);
+        background: var(--color-surface);
+        color: var(--color-text-2);
+      }
+      .slot-option.on .slot-tag {
+        background: rgba(0, 122, 255, 0.15);
+        color: var(--color-primary);
+      }
+      .slot-option .check {
+        color: var(--color-primary);
+        font-size: 18px;
+        display: none;
+      }
+      .slot-option.on .check {
+        display: block;
+      }
+
+      /* ---- Results scroll fix ---- */
+      .listing-scroll {
+        flex: 1;
+        overflow-y: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <button class="back-btn" id="btnBack" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1 id="headerTitle">Helpers</h1>
+        <button class="header-action" id="btnAdd" type="button">+ Add</button>
+      </header>
+
+      <div id="root"></div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady) {
+            return Aptivo.onReady(init);
+          }
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30;line-height:1.6">' +
+              "<h2>common.js did not load</h2>" +
+              "<p>Check filename and folder — both files must sit side by side.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          const {
+            CATEGORIES,
+            Store,
+            qs,
+            qsa,
+            escapeHtml,
+            initials,
+            categoryInfo,
+            toast,
+            openSheet,
+            closeSheet,
+            mountRoleSwitch,
+          } = Aptivo;
+
+          mountRoleSwitch();
+
+          const store = Store.get();
+          const myFlat = store.currentFlat;
+          const categoryParam = Aptivo.getParam("category") || "maid";
+          const category = categoryInfo(categoryParam);
+
+          const state = {
+            category: categoryParam,
+            query: "",
+            timeSlot: "", // single-select slot filter
+            inside: false, // filter chip
+            isNew: false, // filter chip
+            loading: true,
+            error: false,
+          };
+
+          /* ---- Header ---- */
+          qs("#headerTitle").textContent = category.label;
+
+          /* ---- Simulate initial loading ---- */
+          setTimeout(() => {
+            state.loading = false;
+            render();
+          }, 600);
+
+          /* ---- Time slots available across the category ---- */
+          const collectTimeSlots = () => {
+            const slots = new Set();
+            Store.getHelpers(state.category).forEach((h) => {
+              (h.timeSlots || []).forEach((s) => slots.add(s));
+            });
+            return Array.from(slots).sort();
+          };
+
+          /* ---- Filter logic ---- */
+          const matches = (h) => {
+            if (state.query) {
+              const q = state.query.toLowerCase();
+              const hit =
+                h.name.toLowerCase().includes(q) ||
+                h.phone.toLowerCase().includes(q) ||
+                (h.maidCode || "").toLowerCase().includes(q);
+              if (!hit) return false;
+            }
+            if (state.timeSlot && !(h.timeSlots || []).includes(state.timeSlot))
+              return false;
+            if (state.inside && !h.inside) return false;
+            if (state.isNew && !h.isNew) return false;
+            return true;
+          };
+
+          /* ---- Render helpers ---- */
+          const isInHousehold = (h) => h.associatedWith.includes(myFlat);
+
+          const helperCardHtml = (h) => {
+            const inHouse = isInHousehold(h);
+            return `
+              <div class="helper-card" data-id="${h.id}" role="button" tabindex="0">
+                <div class="avatar">${escapeHtml(initials(h.name))}</div>
+                <div class="info">
+                  <div class="name-row">
+                    <span class="name">${escapeHtml(h.name)}</span>
+                    ${h.isNew ? `<span class="badge-new">New</span>` : ""}
+                    ${inHouse ? `<span class="badge-in-household">Added</span>` : ""}
+                  </div>
+                  <div class="meta">
+                    <span>${escapeHtml(h.maidCode)}</span>
+                    ${
+                      h.rating.count > 0
+                        ? `<span class="rate-inline"><span class="star">★</span>${h.rating.overall.toFixed(1)} (${h.rating.count})</span>`
+                        : `<span class="muted">Not rated</span>`
+                    }
+                  </div>
+                  ${
+                    (h.timeSlots || []).length
+                      ? `<div class="slots-row">${h.timeSlots.map((s) => `<span class="slot-pill">${escapeHtml(s)}</span>`).join("")}</div>`
+                      : ""
+                  }
+                </div>
+                <span class="chev">›</span>
+              </div>`;
+          };
+
+          const skeletonHtml = () => `
+            <div class="listing">
+              ${[0, 1, 2]
+                .map(
+                  () => `
+                <div class="skeleton-card">
+                  <div class="sk-avatar skeleton"></div>
+                  <div class="sk-body">
+                    <div class="sk-line skeleton" style="width:40%"></div>
+                    <div class="sk-line short skeleton"></div>
+                    <div class="sk-line skeleton" style="width:70%;height:10px"></div>
+                  </div>
+                </div>`,
+                )
+                .join("")}
+            </div>`;
+
+          const renderCategoryStrip = () => `
+            <div class="category-strip">
+              ${CATEGORIES.map(
+                (c) => `
+                  <button class="cat-chip ${c.id === state.category ? "active" : ""}" data-cat="${c.id}" type="button">
+                    <span class="ci">${c.icon}</span>${c.label}
+                  </button>`,
+              ).join("")}
+            </div>`;
+
+          const renderFilterChips = () => {
+            const slotLabel = state.timeSlot
+              ? `Time: ${state.timeSlot}`
+              : "Time Slots";
+            return `
+              <div class="filter-chips">
+                <button class="filter-chip ${state.timeSlot ? "on" : ""}" id="chipTimeSlots" type="button">
+                  <span class="ico">⏰</span>
+                  ${slotLabel}
+                  ${state.timeSlot ? `<span class="chip-x">✕</span>` : ""}
+                </button>
+                <button class="filter-chip ${state.inside ? "on" : ""}" id="chipInside" type="button">
+                  <span class="ico">🏠</span>
+                  Inside
+                </button>
+                <button class="filter-chip ${state.isNew ? "on" : ""}" id="chipNew" type="button">
+                  <span class="ico">✨</span>
+                  New
+                </button>
+              </div>`;
+          };
+
+          /* ---- Render ---- */
+          const render = () => {
+            /* Search + filter chips area */
+            const topHtml = `
+              ${renderCategoryStrip()}
+              <div class="search-wrap">
+                <div class="search-bar">
+                  <span class="search-icon">🔍</span>
+                  <input id="searchInput" type="text" placeholder="Search by MyGate Pass, name or phone…" value="${escapeHtml(state.query)}" autocomplete="off" />
+                  <button class="clear-btn ${state.query ? "" : "hidden"}" id="clearSearch" type="button">✕</button>
+                </div>
+              </div>
+              <div class="filters-wrap">
+                ${renderFilterChips()}
+              </div>
+              <div class="pending-note">
+                <span class="ico">ℹ️</span>
+                <span><strong>Inside</strong> and <strong>New</strong> filter criteria are pending business confirmation. Selecting them currently filters on pre-seeded demo attributes.</span>
+              </div>`;
+
+            /* Body */
+            let bodyHtml;
+            if (state.loading) {
+              bodyHtml = skeletonHtml();
+            } else if (state.error) {
+              bodyHtml = `
+                <div class="state-block">
+                  <div class="state-icon">⚠️</div>
+                  <div class="state-title">Couldn't load helpers</div>
+                  <div class="state-sub">Something went wrong while loading the ${category.label.toLowerCase()} list.</div>
+                  <button class="btn btn-primary" id="btnRetry" type="button">Try again</button>
+                </div>`;
+            } else {
+              const all = Store.getHelpers(state.category);
+              const list = all.filter(matches);
+              const activeFilterCount =
+                (state.timeSlot ? 1 : 0) +
+                (state.inside ? 1 : 0) +
+                (state.isNew ? 1 : 0);
+
+              bodyHtml = `
+                <div class="active-summary">
+                  <span class="count-line">
+                    <strong>${list.length}</strong> of ${all.length} ${category.label.toLowerCase()}${all.length === 1 ? "" : "s"}
+                    ${activeFilterCount > 0 ? `· ${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} active` : ""}
+                  </span>
+                  ${
+                    activeFilterCount > 0 || state.query
+                      ? `<button class="clear-all" id="clearAll" type="button">Clear all</button>`
+                      : ""
+                  }
+                </div>
+                ${
+                  list.length
+                    ? `<div class="listing">${list.map(helperCardHtml).join("")}</div>`
+                    : `<div class="state-block">
+                         <div class="state-icon">🔍</div>
+                         <div class="state-title">No ${category.label.toLowerCase()}s found</div>
+                         <div class="state-sub">Try clearing filters or searching with a different keyword.</div>
+                         <button class="btn btn-secondary" id="btnResetFilters" type="button">Clear filters</button>
+                       </div>`
+                }`;
+            }
+
+            qs("#root").innerHTML = topHtml + bodyHtml;
+
+            /* ---- Wire category strip ---- */
+            qsa("[data-cat]").forEach((el) => {
+              el.onclick = () => {
+                location.href = "maid-listing.html?category=" + el.dataset.cat;
+              };
+            });
+
+            /* ---- Wire search ---- */
+            const searchInput = qs("#searchInput");
+            if (searchInput) {
+              searchInput.oninput = (e) => {
+                state.query = e.target.value.trim();
+                render();
+                const s = qs("#searchInput");
+                if (s) {
+                  s.focus();
+                  s.setSelectionRange(state.query.length, state.query.length);
+                }
+              };
+            }
+            const clearSearch = qs("#clearSearch");
+            if (clearSearch)
+              clearSearch.onclick = () => {
+                state.query = "";
+                render();
+              };
+
+            /* ---- Wire filter chips ---- */
+            const chipTimeSlots = qs("#chipTimeSlots");
+            if (chipTimeSlots) {
+              chipTimeSlots.onclick = () => {
+                if (state.timeSlot) {
+                  /* if selected, tapping the X clears */
+                  state.timeSlot = "";
+                  render();
+                } else {
+                  openTimeSlotSheet();
+                }
+              };
+            }
+            const chipInside = qs("#chipInside");
+            if (chipInside)
+              chipInside.onclick = () => {
+                state.inside = !state.inside;
+                render();
+              };
+            const chipNew = qs("#chipNew");
+            if (chipNew)
+              chipNew.onclick = () => {
+                state.isNew = !state.isNew;
+                render();
+              };
+
+            /* ---- Wire clear all ---- */
+            const clearAll = qs("#clearAll");
+            if (clearAll) {
+              clearAll.onclick = () => {
+                state.query = "";
+                state.timeSlot = "";
+                state.inside = false;
+                state.isNew = false;
+                render();
+              };
+            }
+            const resetBtn = qs("#btnResetFilters");
+            if (resetBtn) {
+              resetBtn.onclick = () => {
+                state.query = "";
+                state.timeSlot = "";
+                state.inside = false;
+                state.isNew = false;
+                render();
+              };
+            }
+            const retry = qs("#btnRetry");
+            if (retry) {
+              retry.onclick = () => {
+                state.error = false;
+                state.loading = true;
+                render();
+                setTimeout(() => {
+                  state.loading = false;
+                  render();
+                }, 600);
+              };
+            }
+
+            /* ---- Wire helper cards ---- */
+            qsa("[data-id]").forEach((el) => {
+              const go = () =>
+                (location.href =
+                  "maid-profile.html?id=" + encodeURIComponent(el.dataset.id));
+              el.onclick = go;
+              el.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  go();
+                }
+              };
+            });
+          };
+
+          /* ---- Time slot sheet ---- */
+          const openTimeSlotSheet = () => {
+            const slots = collectTimeSlots();
+            if (!slots.length) {
+              toast(
+                "No time slots available for " +
+                  category.label.toLowerCase() +
+                  "s",
+              );
+              return;
+            }
+            openSheet(
+              "Filter by time slot",
+              `<p class="t-body2 muted" style="margin:0 0 var(--sp-md)">Showing helpers available in the selected time.</p>
+               <div class="slot-options">
+                 ${slots
+                   .map(
+                     (s) => `
+                     <button class="slot-option ${state.timeSlot === s ? "on" : ""}" data-slot="${escapeHtml(s)}" type="button">
+                       <span class="slot-times"><span class="slot-tag">${escapeHtml(s)}</span></span>
+                       <span class="check">✓</span>
+                     </button>`,
+                   )
+                   .join("")}
+               </div>
+               <button class="btn btn-secondary btn-block mt-md" id="clearSlot" type="button">Clear selection</button>`,
+              (sheet) => {
+                qsa("[data-slot]", sheet).forEach((b) => {
+                  b.onclick = () => {
+                    state.timeSlot = b.dataset.slot;
+                    closeSheet();
+                    render();
+                  };
+                });
+                sheet.querySelector("#clearSlot").onclick = () => {
+                  state.timeSlot = "";
+                  closeSheet();
+                  render();
+                };
+              },
+            );
+          };
+
+          /* ---- Header actions ---- */
+          qs("#btnBack").onclick = () =>
+            history.length > 1
+              ? history.back()
+              : (location.href = "daily-helpers-main.html");
+          qs("#btnAdd").onclick = () => (location.href = "add-daily-help.html");
+
+          /* ---- Initial render (loading state) ---- */
+          qs("#root").innerHTML = `
+            ${renderCategoryStrip()}
+            <div class="search-wrap">
+              <div class="search-bar">
+                <span class="search-icon">🔍</span>
+                <input type="text" placeholder="Search by MyGate Pass, name or phone…" disabled />
+              </div>
+            </div>
+            ${skeletonHtml()}`;
+
+          /* Wire the initial skeleton's back button so it's usable */
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

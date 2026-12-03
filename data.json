@@ -40,6 +40,12 @@
               "type": "link",
               "href": "./Screen/carpool/list.html",
               "description": "Message to Guard"
+            },
+            {
+              "title": "Daily Helper",
+              "type": "link",
+              "href": "./Screen/daily-helper/daily-helpers-main.html",
+              "description": "Daily Helper"
             }
           ]
         }
