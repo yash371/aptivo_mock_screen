@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Invoice details · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <button class="back-btn" id="backBtn" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1 class="header-title">Invoice details</h1>
+        <button
+          class="header-action"
+          id="menuBtn"
+          type="button"
+          aria-label="More options"
+        >
+          •••
+        </button>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+
+      <div class="action-bar" id="actionBar">
+        <button class="btn btn--ghost" id="allInvoicesBtn" type="button">
+          All invoices
+        </button>
+        <button class="btn btn--primary" id="receiptsBtn" type="button">
+          Receipts
+        </button>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady)
+            return Aptivo.onReady(init);
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+          var invoiceNo = A.getParam("id") || "";
+
+          /* ---------- header actions ---------- */
+          A.qs("#backBtn").addEventListener("click", function () {
+            var ref = document.referrer || "";
+            if (
+              ref.indexOf("invoices") !== -1 ||
+              ref.indexOf("finance-overview") !== -1 ||
+              ref.indexOf("payment-history") !== -1
+            ) {
+              window.history.back();
+            } else {
+              window.location.href = "invoices.html";
+            }
+          });
+
+          A.qs("#menuBtn").addEventListener("click", openMenu);
+
+          /* ---------- action bar ---------- */
+          A.qs("#allInvoicesBtn").addEventListener("click", function () {
+            window.location.href = "invoices.html";
+          });
+          A.qs("#receiptsBtn").addEventListener("click", function () {
+            window.location.href = "receipts.html";
+          });
+
+          /* ---------- nav delegation ---------- */
+          main.addEventListener("click", function (e) {
+            var el =
+              e.target && e.target.closest
+                ? e.target.closest("[data-href]")
+                : null;
+            if (!el) return;
+            var href = el.getAttribute("data-href");
+            if (href) window.location.href = href;
+          });
+
+          /* ================================================================ */
+          /*  skeleton / error                                                */
+          /* ================================================================ */
+          function skeletonHtml() {
+            var b = function (h) {
+              return (
+                '<div class="skeleton" style="height:' +
+                h +
+                'px;margin-bottom:9px"></div>'
+              );
+            };
+            return b(96) + b(220) + b(180) + b(120);
+          }
+
+          function loadAndRender() {
+            main.innerHTML = skeletonHtml();
+
+            if (!invoiceNo) {
+              renderNotFound();
+              return;
+            }
+
+            A.Api.fetchBilling()
+              .then(function () {
+                var inv = A.Store.getInvoice(invoiceNo);
+                if (!inv) {
+                  renderNotFound();
+                  return;
+                }
+                render(inv);
+              })
+              .catch(function (err) {
+                renderError(err);
+              });
+          }
+
+          function renderNotFound() {
+            main.innerHTML =
+              '<div class="err-block">' +
+              '<div class="empty-icon">?</div>' +
+              '<div class="empty-title">Invoice not found</div>' +
+              '<div class="empty-text">' +
+              "No invoice matches <strong>" +
+              A.escapeHtml(invoiceNo || "—") +
+              "</strong>. " +
+              "It may have been removed or the link is incorrect." +
+              "</div>" +
+              '<button class="btn btn--primary" id="goInvBtn" type="button">View all invoices</button>' +
+              "</div>";
+
+            A.qs("#goInvBtn").addEventListener("click", function () {
+              window.location.href = "invoices.html";
+            });
+          }
+
+          function renderError(err) {
+            var state = A.Store.get();
+            var sim = !!(state.meta && state.meta.simulateError);
+            var msg =
+              err && err.message ? err.message : "Something went wrong.";
+
+            main.innerHTML =
+              '<div class="err-block">' +
+              '<div class="empty-icon">!</div>' +
+              '<div class="empty-title">Could not load invoice</div>' +
+              '<div class="empty-text">' +
+              A.escapeHtml(msg) +
+              "</div>" +
+              '<button class="btn btn--primary" id="retryBtn" type="button">Retry</button>' +
+              (sim
+                ? '<button class="btn btn--ghost" id="stopSimBtn" type="button" style="margin-top:9px">Stop simulating error</button>'
+                : "") +
+              "</div>";
+
+            A.qs("#retryBtn").addEventListener("click", loadAndRender);
+            var stop = A.qs("#stopSimBtn");
+            if (stop) {
+              stop.addEventListener("click", function () {
+                A.Api.setSimulateError(false);
+                A.toast("API error simulation OFF");
+                loadAndRender();
+              });
+            }
+          }
+
+          /* ================================================================ */
+          /*  render                                                          */
+          /* ================================================================ */
+          function render(inv) {
+            var html = "";
+
+            /* ---------- meta card ---------- */
+            var overdueLine =
+              inv.overdueDays > 0
+                ? '<div class="t-caption" style="color:var(--color-danger);font-weight:600;margin-top:6px">' +
+                  inv.overdueDays +
+                  " days overdue" +
+                  "</div>"
+                : "";
+
+            html +=
+              '<section class="section">' +
+              '<div class="card">' +
+              '<div class="row">' +
+              '<div style="min-width:0">' +
+              '<div class="t-sub1 truncate">' +
+              A.escapeHtml(inv.invoiceNumber) +
+              "</div>" +
+              '<div class="t-body2 muted">' +
+              A.escapeHtml(inv.billingPeriodLabel) +
+              "</div>" +
+              "</div>" +
+              A.invoicePill(inv.status) +
+              "</div>" +
+              overdueLine +
+              '<div class="divider"></div>' +
+              '<div class="kv">' +
+              '<span class="kv-k">Invoice date</span>' +
+              '<span class="kv-v">' +
+              A.fmtDate(inv.invoiceDate) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Due date</span>' +
+              '<span class="kv-v">' +
+              A.fmtDate(inv.dueDate) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Billing period</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(inv.billingPeriodLabel) +
+              "</span>" +
+              "</div>" +
+              "</div>" +
+              "</section>";
+
+            /* ---------- charge-wise line items ---------- */
+            var itemsHtml = inv.items
+              .map(function (it) {
+                var meta = "Qty " + it.qty + " × " + A.fmtINR(it.rate);
+                if (it.taxPct > 0) {
+                  meta +=
+                    " · GST " +
+                    it.taxPct +
+                    "% (" +
+                    A.fmtINR(it.taxAmount) +
+                    ")";
+                } else {
+                  meta += " · No GST";
+                }
+                return (
+                  '<div class="charge-item">' +
+                  '<div class="row row-top">' +
+                  '<div style="min-width:0">' +
+                  '<div class="charge-name">' +
+                  A.escapeHtml(it.description) +
+                  "</div>" +
+                  '<div class="charge-meta">' +
+                  A.escapeHtml(meta) +
+                  "</div>" +
+                  "</div>" +
+                  '<div class="charge-amt">' +
+                  A.fmtINR(it.amount) +
+                  "</div>" +
+                  "</div>" +
+                  "</div>"
+                );
+              })
+              .join("");
+
+            html +=
+              '<section class="section">' +
+              '<div class="section-title"><h2>Charges</h2></div>' +
+              '<div class="charge-table">' +
+              itemsHtml +
+              "</div>" +
+              "</section>";
+
+            /* ---------- totals ---------- */
+            var balanceColor =
+              inv.balance > 0 ? "var(--color-danger)" : "var(--color-success)";
+
+            html +=
+              '<section class="section">' +
+              '<div class="section-title"><h2>Summary</h2></div>' +
+              '<div class="card">' +
+              '<div class="kv">' +
+              '<span class="kv-k">Subtotal</span>' +
+              '<span class="kv-v">' +
+              A.fmtINR(inv.subtotal) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Total GST</span>' +
+              '<span class="kv-v">' +
+              A.fmtINR(inv.taxTotal) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Grand total</span>' +
+              '<span class="kv-v">' +
+              A.fmtINR(inv.total) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Paid</span>' +
+              '<span class="kv-v">' +
+              A.fmtINR(inv.paid) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k" style="font-weight:600;color:var(--color-text)">Balance due</span>' +
+              '<span class="kv-v" style="font-size:16px;color:' +
+              balanceColor +
+              '">' +
+              A.fmtINR(inv.balance) +
+              "</span>" +
+              "</div>" +
+              "</div>" +
+              "</section>";
+
+            /* ---------- linked receipt (paid) or pay CTA (pending) ---------- */
+            if (inv.balance <= 0) {
+              var receipts = A.Store.getReceipts();
+              var linked = null;
+              for (var i = 0; i < receipts.length; i++) {
+                if (receipts[i].invoiceNumber === inv.invoiceNumber) {
+                  linked = receipts[i];
+                  break;
+                }
+              }
+
+              if (linked) {
+                html +=
+                  '<section class="section">' +
+                  '<div class="section-title"><h2>Payment receipt</h2></div>' +
+                  '<button class="list-row" type="button" data-href="receipts.html">' +
+                  '<div class="list-main">' +
+                  '<div class="list-title">' +
+                  A.escapeHtml(linked.receiptNumber) +
+                  "</div>" +
+                  '<div class="list-sub">' +
+                  A.fmtDate(linked.collectionDate) +
+                  " · " +
+                  A.escapeHtml(linked.mode) +
+                  "</div>" +
+                  "</div>" +
+                  '<div class="list-right">' +
+                  '<div class="list-amount">' +
+                  A.fmtINR(linked.amount) +
+                  "</div>" +
+                  '<div style="margin-top:4px">' +
+                  A.receiptPill(linked.status) +
+                  "</div>" +
+                  "</div>" +
+                  '<span class="chev">›</span>' +
+                  "</button>" +
+                  "</section>";
+              } else {
+                html +=
+                  '<div class="notice notice--info">' +
+                  '<span class="notice-icon">ℹ️</span>' +
+                  "<div>This invoice is marked paid, but no linked receipt was found in this mock data.</div>" +
+                  "</div>";
+              }
+            } else {
+              html +=
+                '<div class="notice">' +
+                '<span class="notice-icon">⚠️</span>' +
+                "<div>This invoice has an outstanding balance. " +
+                "Pay online to clear it, or settle it through the society office.</div>" +
+                "</div>" +
+                '<div class="mt-sm">' +
+                '<button class="btn btn--primary btn--block" type="button" ' +
+                'data-href="pay-invoice.html?id=' +
+                encodeURIComponent(inv.invoiceNumber) +
+                '">Pay ' +
+                A.fmtINR(inv.balance) +
+                " now</button>" +
+                "</div>";
+            }
+
+            main.innerHTML = html;
+          }
+
+          /* ================================================================ */
+          /*  ••• menu                                                        */
+          /* ================================================================ */
+          function openMenu() {
+            var state = A.Store.get();
+            var simOn = !!(state.meta && state.meta.simulateError);
+
+            var sheetHtml =
+              '<div class="stack">' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="invoices">View all invoices</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="payhistory">Payment history</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="receipts">Receipts</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="selftest">Run self-test</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="simerr">' +
+              (simOn ? "Stop simulating API error" : "Simulate API error") +
+              "</button>" +
+              '<button class="btn btn--danger btn--block" type="button" data-act="reset">Reset demo data</button>' +
+              "</div>";
+
+            A.openSheet("Options", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="invoices"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "invoices.html";
+                });
+
+              sheet
+                .querySelector('[data-act="payhistory"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "payment-history.html";
+                });
+
+              sheet
+                .querySelector('[data-act="receipts"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "receipts.html";
+                });
+
+              sheet
+                .querySelector('[data-act="selftest"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.selfTest();
+                  A.toast("selfTest logged to console");
+                });
+
+              sheet
+                .querySelector('[data-act="simerr"]')
+                .addEventListener("click", function () {
+                  var s = A.Store.get();
+                  var next = !(s.meta && s.meta.simulateError);
+                  A.Api.setSimulateError(next);
+                  A.closeSheet();
+                  A.toast(
+                    next
+                      ? "API error simulation ON"
+                      : "API error simulation OFF",
+                  );
+                  loadAndRender();
+                });
+
+              sheet
+                .querySelector('[data-act="reset"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Reset demo data?",
+                    message: "This restores the seeded invoices and receipts.",
+                    okText: "Reset",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.reset();
+                    A.toast("Demo data reset");
+                    loadAndRender();
+                  });
+                });
+            });
+          }
+
+          /* ---- start ---- */
+          loadAndRender();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,342 @@
+/* ==========================================================================
+   Aptivo — Finance · Razorpay-style checkout extras
+   payment.css  ·  loads after common.css (tokens untouched)
+   ========================================================================== */
+
+/* ---------- brand pill ---------- */
+.rp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: #eaf1ff;
+  color: #0b3a82;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.rp-brand-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+/* ---------- merchant row ---------- */
+.rp-merchant {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.rp-merchant-logo {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: var(--color-text-2);
+}
+.rp-merchant-main {
+  min-width: 0;
+  flex: 1;
+}
+.rp-merchant-name {
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rp-merchant-sub {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-text-2);
+}
+.rp-merchant-amt {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
+/* ---------- method rows ---------- */
+.method-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  text-align: left;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 11px var(--space-md);
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+}
+.method-row:active {
+  background: var(--color-surface);
+}
+
+.method-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: var(--color-text-2);
+}
+.method-main {
+  flex: 1;
+  min-width: 0;
+}
+.method-title {
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.method-sub {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-text-2);
+  margin-top: 1px;
+}
+
+.rec-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(52, 199, 89, 0.14);
+  color: #1c8a3a;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+/* ---------- amount breakdown inside sheet ---------- */
+.rp-summary {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+}
+.rp-summary .kv {
+  padding: 6px 0;
+}
+.rp-summary .kv:first-child {
+  padding-top: 0;
+}
+.rp-summary .kv:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.rp-total-k {
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.rp-total-v {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- secure footer ---------- */
+.rp-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: var(--space-sm);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-text-2);
+  text-align: center;
+}
+
+/* ---------- form fields ---------- */
+.field {
+  margin-bottom: var(--space-sm);
+}
+.field-label {
+  display: block;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-text-2);
+  margin-bottom: 4px;
+}
+.input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 21px;
+  outline: none;
+}
+.input::placeholder {
+  color: #b0b0b0;
+}
+.input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+}
+
+/* ---------- bank / wallet rows ---------- */
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  padding: 13px 2px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-text);
+}
+.option-row:last-child {
+  border-bottom: none;
+}
+.option-row:active {
+  background: var(--color-surface);
+}
+.option-row .chev {
+  margin-left: auto;
+  color: var(--color-text-2);
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* ---------- processing screen ---------- */
+.processing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: calc(100vh - 56px);
+  padding: var(--space-xl) var(--space-md);
+  gap: var(--space-md);
+}
+.spinner {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid var(--color-surface-alt);
+  border-top-color: var(--color-primary);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.processing-amount {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.processing-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.processing-sub {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-text-2);
+  max-width: 250px;
+}
+
+/* ---------- result (success / failure) ---------- */
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--space-xl) var(--space-md) var(--space-md);
+}
+.result-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 700;
+  margin-bottom: var(--space-md);
+}
+.result-icon--ok {
+  background: rgba(52, 199, 89, 0.14);
+  color: var(--color-success);
+}
+.result-icon--fail {
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--color-danger);
+}
+
+.result-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.result-amount {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: var(--space-xs);
+}
+.result-sub {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-text-2);
+  margin-top: var(--space-xs);
+}
+
+/* ---------- txn id line ---------- */
+.txn-id {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-text-2);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2px;
+  word-break: break-all;
+}
+
+/* ---------- pay bar inside sheet ---------- */
+.rp-paybar {
+  padding: var(--space-md) 0 0;
+}

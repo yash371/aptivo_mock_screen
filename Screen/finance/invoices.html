@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Invoices · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <button class="back-btn" id="backBtn" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1 class="header-title">Invoices</h1>
+        <button
+          class="header-action"
+          id="menuBtn"
+          type="button"
+          aria-label="More options"
+        >
+          •••
+        </button>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady)
+            return Aptivo.onReady(init);
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+          var filter = "all";
+
+          /* ---------- header actions ---------- */
+          A.qs("#backBtn").addEventListener("click", function () {
+            var ref = document.referrer || "";
+            if (ref.indexOf("finance-overview") !== -1) window.history.back();
+            else window.location.href = "finance-overview.html";
+          });
+
+          A.qs("#menuBtn").addEventListener("click", openMenu);
+
+          /* ---------- nav delegation (survives innerHTML swaps) ---------- */
+          main.addEventListener("click", function (e) {
+            var el =
+              e.target && e.target.closest
+                ? e.target.closest("[data-href]")
+                : null;
+            if (!el) return;
+            var href = el.getAttribute("data-href");
+            if (href) window.location.href = href;
+          });
+
+          /* ================================================================ */
+          /*  loading / error                                                 */
+          /* ================================================================ */
+          function skeletonHtml() {
+            var out = '<div style="display:flex;gap:9px;margin-bottom:17px">';
+            for (var i = 0; i < 4; i++) {
+              out +=
+                '<div class="skeleton" style="height:36px;width:84px;border-radius:9999px"></div>';
+            }
+            out += "</div>";
+            for (var j = 0; j < 5; j++) {
+              out +=
+                '<div class="skeleton" style="height:100px;margin-bottom:9px"></div>';
+            }
+            return out;
+          }
+
+          function loadAndRender() {
+            main.innerHTML = skeletonHtml();
+            A.Api.fetchBilling()
+              .then(function () {
+                renderContent();
+              })
+              .catch(function (err) {
+                renderError(err);
+              });
+          }
+
+          function renderError(err) {
+            var state = A.Store.get();
+            var sim = !!(state.meta && state.meta.simulateError);
+            var msg =
+              err && err.message ? err.message : "Something went wrong.";
+
+            main.innerHTML =
+              '<div class="err-block">' +
+              '<div class="empty-icon">!</div>' +
+              '<div class="empty-title">Could not load invoices</div>' +
+              '<div class="empty-text">' +
+              A.escapeHtml(msg) +
+              "</div>" +
+              '<button class="btn btn--primary" id="retryBtn" type="button">Retry</button>' +
+              (sim
+                ? '<button class="btn btn--ghost" id="stopSimBtn" type="button" style="margin-top:9px">Stop simulating error</button>'
+                : "") +
+              "</div>";
+
+            A.qs("#retryBtn").addEventListener("click", loadAndRender);
+            var stop = A.qs("#stopSimBtn");
+            if (stop) {
+              stop.addEventListener("click", function () {
+                A.Api.setSimulateError(false);
+                A.toast("API error simulation OFF");
+                loadAndRender();
+              });
+            }
+          }
+
+          /* ================================================================ */
+          /*  invoice card                                                    */
+          /* ================================================================ */
+          function invoiceCard(v) {
+            var hasBalance = v.balance > 0;
+            var rightAmt = hasBalance ? v.balance : v.total;
+            var rightLabel = hasBalance ? "balance due" : "paid";
+
+            var overdueLine =
+              v.overdueDays > 0
+                ? '<div class="t-caption" style="color:var(--color-danger);font-weight:600;margin-top:2px">' +
+                  v.overdueDays +
+                  " days overdue" +
+                  "</div>"
+                : "";
+
+            return (
+              '<button class="card card--tap" type="button" ' +
+              'data-href="invoice-details.html?id=' +
+              encodeURIComponent(v.invoiceNumber) +
+              '">' +
+              '<div class="list-main">' +
+              '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">' +
+              '<div class="list-title">' +
+              A.escapeHtml(v.invoiceNumber) +
+              "</div>" +
+              A.invoicePill(v.status) +
+              "</div>" +
+              '<div class="list-sub">' +
+              A.escapeHtml(v.billingPeriodLabel) +
+              "</div>" +
+              '<div class="list-sub">Invoice ' +
+              A.fmtDate(v.invoiceDate) +
+              " · Due " +
+              A.fmtDate(v.dueDate) +
+              "</div>" +
+              overdueLine +
+              "</div>" +
+              '<div class="list-right">' +
+              '<div class="list-amount">' +
+              A.fmtINR(rightAmt) +
+              "</div>" +
+              '<div class="t-caption muted">' +
+              rightLabel +
+              "</div>" +
+              "</div>" +
+              '<span class="chev">›</span>' +
+              "</button>"
+            );
+          }
+
+          /* ================================================================ */
+          /*  content                                                         */
+          /* ================================================================ */
+          function renderContent() {
+            var all = A.Store.getInvoices();
+
+            var pending = all.filter(function (v) {
+              return v.balance > 0;
+            });
+            var paid = all.filter(function (v) {
+              return v.balance <= 0;
+            });
+            var overdue = all.filter(function (v) {
+              return v.status === "overdue";
+            });
+
+            function sum(arr, f) {
+              return arr.reduce(function (s, v) {
+                return s + (f(v) || 0);
+              }, 0);
+            }
+            var pendingDue = sum(pending, function (v) {
+              return v.balance;
+            });
+            var paidTotal = sum(paid, function (v) {
+              return v.paid;
+            });
+            var overdueDue = sum(overdue, function (v) {
+              return v.balance;
+            });
+
+            /* ---- strip text per active filter ---- */
+            var stripText;
+            if (filter === "pending") {
+              stripText =
+                pending.length + " pending · " + A.fmtINR(pendingDue) + " due";
+            } else if (filter === "paid") {
+              stripText =
+                paid.length + " paid · " + A.fmtINR(paidTotal) + " recorded";
+            } else if (filter === "overdue") {
+              stripText =
+                overdue.length + " overdue · " + A.fmtINR(overdueDue) + " due";
+            } else {
+              stripText =
+                all.length +
+                " invoices · " +
+                pending.length +
+                " pending · " +
+                A.fmtINR(pendingDue) +
+                " due";
+            }
+
+            /* ---- list per filter ---- */
+            var list;
+            if (filter === "pending") {
+              list = pending.slice().sort(function (a, b) {
+                return a.dueDate.localeCompare(b.dueDate);
+              });
+            } else if (filter === "paid") {
+              list = paid.slice().sort(function (a, b) {
+                return b.invoiceDate.localeCompare(a.invoiceDate);
+              });
+            } else if (filter === "overdue") {
+              list = overdue.slice().sort(function (a, b) {
+                return a.dueDate.localeCompare(b.dueDate);
+              });
+            } else {
+              list = all.slice().sort(function (a, b) {
+                return b.invoiceDate.localeCompare(a.invoiceDate);
+              });
+            }
+
+            /* ---- chips ---- */
+            function chipBtn(f, label, count) {
+              return (
+                '<button class="chip' +
+                (filter === f ? " chip--active" : "") +
+                '" ' +
+                'type="button" data-filter="' +
+                f +
+                '">' +
+                label +
+                " " +
+                count +
+                "</button>"
+              );
+            }
+
+            var chips =
+              '<div class="chips" id="chips">' +
+              chipBtn("all", "All", all.length) +
+              chipBtn("pending", "Pending", pending.length) +
+              chipBtn("paid", "Paid", paid.length) +
+              chipBtn("overdue", "Overdue", overdue.length) +
+              "</div>";
+
+            /* ---- body: list or empty ---- */
+            var bodyHtml;
+            if (list.length === 0) {
+              var emptyMap = {
+                all: [
+                  "No invoices",
+                  "Invoices for your flat will appear here.",
+                ],
+                pending: ["No pending bills", "All invoices are settled."],
+                paid: [
+                  "No paid invoices yet",
+                  "Invoices appear here once a payment is recorded.",
+                ],
+                overdue: ["Nothing overdue", "You have no overdue invoices."],
+              };
+              var em = emptyMap[filter] || emptyMap.all;
+              bodyHtml =
+                '<div class="empty">' +
+                '<div class="empty-icon">✓</div>' +
+                '<div class="empty-title">' +
+                A.escapeHtml(em[0]) +
+                "</div>" +
+                '<div class="empty-text">' +
+                A.escapeHtml(em[1]) +
+                "</div>" +
+                "</div>";
+            } else {
+              bodyHtml = list.map(invoiceCard).join("");
+            }
+
+            main.innerHTML =
+              chips +
+              '<div class="t-body2 muted" style="margin-bottom:9px">' +
+              A.escapeHtml(stripText) +
+              "</div>" +
+              bodyHtml;
+
+            /* ---- chip listeners ---- */
+            A.qsa("#chips .chip").forEach(function (c) {
+              c.addEventListener("click", function () {
+                filter = c.getAttribute("data-filter");
+                renderContent();
+              });
+            });
+          }
+
+          /* ================================================================ */
+          /*  ••• menu                                                        */
+          /* ================================================================ */
+          function openMenu() {
+            var state = A.Store.get();
+            var simOn = !!(state.meta && state.meta.simulateError);
+
+            var sheetHtml =
+              '<div class="stack">' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="receipts">Payment history</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="selftest">Run self-test</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="simerr">' +
+              (simOn ? "Stop simulating API error" : "Simulate API error") +
+              "</button>" +
+              '<button class="btn btn--danger btn--block" type="button" data-act="reset">Reset demo data</button>' +
+              "</div>";
+
+            A.openSheet("Options", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="receipts"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "receipts.html";
+                });
+
+              sheet
+                .querySelector('[data-act="selftest"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.selfTest();
+                  A.toast("selfTest logged to console");
+                });
+
+              sheet
+                .querySelector('[data-act="simerr"]')
+                .addEventListener("click", function () {
+                  var s = A.Store.get();
+                  var next = !(s.meta && s.meta.simulateError);
+                  A.Api.setSimulateError(next);
+                  A.closeSheet();
+                  A.toast(
+                    next
+                      ? "API error simulation ON"
+                      : "API error simulation OFF",
+                  );
+                  loadAndRender();
+                });
+
+              sheet
+                .querySelector('[data-act="reset"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Reset demo data?",
+                    message: "This restores the seeded invoices and receipts.",
+                    okText: "Reset",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.reset();
+                    A.toast("Demo data reset");
+                    loadAndRender();
+                  });
+                });
+            });
+          }
+
+          /* ---- start ---- */
+          loadAndRender();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

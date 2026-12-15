@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Pay invoice · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="payment.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <button class="back-btn" id="backBtn" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1 class="header-title">Pay invoice</h1>
+        <button
+          class="header-action"
+          id="menuBtn"
+          type="button"
+          aria-label="More options"
+        >
+          •••
+        </button>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+    </div>
+
+    <script src="common.js"></script>
+    <script src="payment.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady && Aptivo.Pay) {
+            return Aptivo.onReady(init);
+          }
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js / payment.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+          var invoiceNo = A.getParam("id") || "";
+
+          /* ---------- header actions ---------- */
+          A.qs("#backBtn").addEventListener("click", function () {
+            var ref = document.referrer || "";
+            if (ref.indexOf("invoice-details") !== -1) {
+              window.history.back();
+            } else if (invoiceNo) {
+              window.location.href =
+                "invoice-details.html?id=" + encodeURIComponent(invoiceNo);
+            } else {
+              window.location.href = "invoices.html";
+            }
+          });
+
+          A.qs("#menuBtn").addEventListener("click", openMenu);
+
+          /* ---------- nav delegation ---------- */
+          main.addEventListener("click", function (e) {
+            var el =
+              e.target && e.target.closest
+                ? e.target.closest("[data-href]")
+                : null;
+            if (!el) return;
+            var href = el.getAttribute("data-href");
+            if (href) window.location.href = href;
+          });
+
+          /* ================================================================ */
+          /*  skeleton / error / not-found / already-paid                     */
+          /* ================================================================ */
+          function skeletonHtml() {
+            var b = function (h) {
+              return (
+                '<div class="skeleton" style="height:' +
+                h +
+                'px;margin-bottom:9px"></div>'
+              );
+            };
+            return b(80) + b(180) + b(56) + b(72);
+          }
+
+          function loadAndRender() {
+            main.innerHTML = skeletonHtml();
+
+            if (!invoiceNo) {
+              renderNotFound();
+              return;
+            }
+
+            A.Api.fetchBilling()
+              .then(function () {
+                var inv = A.Store.getInvoice(invoiceNo);
+                if (!inv) {
+                  renderNotFound();
+                  return;
+                }
+                if (inv.balance <= 0) {
+                  renderAlreadyPaid(inv);
+                  return;
+                }
+                render(inv);
+              })
+              .catch(function (err) {
+                renderError(err);
+              });
+          }
+
+          function renderNotFound() {
+            main.innerHTML =
+              '<div class="err-block">' +
+              '<div class="empty-icon">?</div>' +
+              '<div class="empty-title">Invoice not found</div>' +
+              '<div class="empty-text">' +
+              "No invoice matches <strong>" +
+              A.escapeHtml(invoiceNo || "—") +
+              "</strong>. " +
+              "It may have been removed or the link is incorrect." +
+              "</div>" +
+              '<button class="btn btn--primary" id="goInvBtn" type="button">View all invoices</button>' +
+              "</div>";
+
+            A.qs("#goInvBtn").addEventListener("click", function () {
+              window.location.href = "invoices.html";
+            });
+          }
+
+          function renderAlreadyPaid(inv) {
+            main.innerHTML =
+              '<div class="result">' +
+              '<div class="result-icon result-icon--ok">✓</div>' +
+              '<div class="result-title">Already paid</div>' +
+              '<div class="result-sub">This invoice has no outstanding balance.</div>' +
+              '<div class="result-amount">' +
+              A.fmtINR(inv.total) +
+              "</div>" +
+              "</div>" +
+              '<div class="stack" style="padding:0 17px">' +
+              '<button class="btn btn--primary btn--block" type="button" ' +
+              'data-href="invoice-details.html?id=' +
+              encodeURIComponent(inv.invoiceNumber) +
+              '">' +
+              "View invoice</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" ' +
+              'data-href="receipts.html">View receipts</button>' +
+              "</div>";
+          }
+
+          function renderError(err) {
+            var state = A.Store.get();
+            var sim = !!(state.meta && state.meta.simulateError);
+            var msg =
+              err && err.message ? err.message : "Something went wrong.";
+
+            main.innerHTML =
+              '<div class="err-block">' +
+              '<div class="empty-icon">!</div>' +
+              '<div class="empty-title">Could not load invoice</div>' +
+              '<div class="empty-text">' +
+              A.escapeHtml(msg) +
+              "</div>" +
+              '<button class="btn btn--primary" id="retryBtn" type="button">Retry</button>' +
+              (sim
+                ? '<button class="btn btn--ghost" id="stopSimBtn" type="button" style="margin-top:9px">Stop simulating error</button>'
+                : "") +
+              "</div>";
+
+            A.qs("#retryBtn").addEventListener("click", loadAndRender);
+            var stop = A.qs("#stopSimBtn");
+            if (stop) {
+              stop.addEventListener("click", function () {
+                A.Api.setSimulateError(false);
+                A.toast("API error simulation OFF");
+                loadAndRender();
+              });
+            }
+          }
+
+          /* ================================================================ */
+          /*  main render                                                     */
+          /* ================================================================ */
+          function render(inv) {
+            var flat = A.Store.getFlat();
+            var initial = (flat.society || "S").charAt(0).toUpperCase();
+
+            var merchantHtml =
+              '<div class="card">' +
+              '<div class="rp-merchant">' +
+              '<div class="rp-merchant-logo">' +
+              A.escapeHtml(initial) +
+              "</div>" +
+              '<div class="rp-merchant-main">' +
+              '<div class="rp-merchant-name">' +
+              A.escapeHtml(flat.society || "—") +
+              "</div>" +
+              '<div class="rp-merchant-sub">' +
+              A.escapeHtml(
+                (flat.block || "") + ", Flat " + (flat.flatNumber || ""),
+              ) +
+              "</div>" +
+              "</div>" +
+              "</div>" +
+              "</div>";
+
+            var summaryHtml =
+              '<div class="card">' +
+              '<div class="kv">' +
+              '<span class="kv-k">Invoice</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(inv.invoiceNumber) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Billing period</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(inv.billingPeriodLabel) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Due date</span>' +
+              '<span class="kv-v">' +
+              A.fmtDate(inv.dueDate) +
+              "</span>" +
+              "</div>" +
+              '<div class="divider"></div>' +
+              '<div class="kv">' +
+              '<span class="kv-k">Invoice total</span>' +
+              '<span class="kv-v">' +
+              A.fmtINR(inv.total) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Already paid</span>' +
+              '<span class="kv-v">' +
+              A.fmtINR(inv.paid) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k" style="font-weight:600;color:var(--color-text)">Paying now</span>' +
+              '<span class="kv-v" style="font-size:16px;color:var(--color-primary)">' +
+              A.fmtINR(inv.balance) +
+              "</span>" +
+              "</div>" +
+              "</div>";
+
+            main.innerHTML =
+              '<section class="section">' +
+              merchantHtml +
+              "</section>" +
+              '<section class="section">' +
+              '<div class="section-title"><h2>Order summary</h2></div>' +
+              summaryHtml +
+              "</section>" +
+              '<button class="btn btn--primary btn--block" id="payOpenBtn" type="button">' +
+              "Pay " +
+              A.fmtINR(inv.balance) +
+              " securely" +
+              "</button>" +
+              '<div class="notice notice--info mt-md">' +
+              '<span class="notice-icon">ℹ️</span>' +
+              "<div>This is a mock checkout. No real payment is processed. " +
+              "Use the ••• menu to simulate a failed payment.</div>" +
+              "</div>";
+
+            A.qs("#payOpenBtn").addEventListener("click", function () {
+              openMethodSheet(inv);
+            });
+          }
+
+          /* ================================================================ */
+          /*  merchant mini header reused inside every sheet                  */
+          /* ================================================================ */
+          function miniMerchant(inv) {
+            var flat = A.Store.getFlat();
+            var initial = (flat.society || "S").charAt(0).toUpperCase();
+            return (
+              '<div class="rp-merchant">' +
+              '<div class="rp-merchant-logo">' +
+              A.escapeHtml(initial) +
+              "</div>" +
+              '<div class="rp-merchant-main">' +
+              '<div class="rp-merchant-name">' +
+              A.escapeHtml(flat.society || "—") +
+              "</div>" +
+              '<div class="rp-merchant-sub">' +
+              A.escapeHtml(inv.invoiceNumber) +
+              "</div>" +
+              "</div>" +
+              '<div class="rp-merchant-amt">' +
+              A.fmtINR(inv.balance) +
+              "</div>" +
+              "</div>" +
+              '<div class="divider"></div>'
+            );
+          }
+
+          /* ================================================================ */
+          /*  main method sheet                                               */
+          /* ================================================================ */
+          function openMethodSheet(inv) {
+            var body =
+              miniMerchant(inv) +
+              '<div class="t-overline muted" style="margin-bottom:9px">Choose payment method</div>' +
+              '<div class="stack">' +
+              A.Pay.METHODS.map(function (m) {
+                return (
+                  '<button class="method-row" type="button" data-method="' +
+                  m.id +
+                  '">' +
+                  '<div class="method-icon">' +
+                  A.escapeHtml(m.icon) +
+                  "</div>" +
+                  '<div class="method-main">' +
+                  '<div class="method-title">' +
+                  A.escapeHtml(m.label) +
+                  (m.recommended
+                    ? ' <span class="rec-tag">Recommended</span>'
+                    : "") +
+                  "</div>" +
+                  '<div class="method-sub">' +
+                  A.escapeHtml(m.sub) +
+                  "</div>" +
+                  "</div>" +
+                  '<span class="chev">›</span>' +
+                  "</button>"
+                );
+              }).join("") +
+              "</div>" +
+              '<div class="rp-secure mt-md">🔒 Secured by Aptivo Pay · 256-bit encryption</div>';
+
+            A.openSheet("Complete payment", body, function (sheet) {
+              A.qsa(".method-row", sheet).forEach(function (row) {
+                row.addEventListener("click", function () {
+                  var m = row.getAttribute("data-method");
+                  A.closeSheet();
+                  setTimeout(function () {
+                    openSubSheet(m, inv);
+                  }, 280);
+                });
+              });
+            });
+          }
+
+          function openSubSheet(methodId, inv) {
+            if (methodId === "upi") openUpiSheet(inv);
+            else if (methodId === "card") openCardSheet(inv);
+            else if (methodId === "netbanking") openNetbankingSheet(inv);
+            else if (methodId === "wallet") openWalletSheet(inv);
+          }
+
+          /* ================================================================ */
+          /*  UPI                                                             */
+          /* ================================================================ */
+          function openUpiSheet(inv) {
+            var body =
+              miniMerchant(inv) +
+              '<div class="t-overline muted" style="margin-bottom:9px">Choose UPI app</div>' +
+              "<div>" +
+              A.Pay.UPI_APPS.map(function (app) {
+                return (
+                  '<button class="option-row" type="button" data-upi="' +
+                  app.id +
+                  '">' +
+                  '<div class="method-icon">' +
+                  A.escapeHtml(app.label.charAt(0)) +
+                  "</div>" +
+                  '<div class="method-main">' +
+                  '<div class="method-title">' +
+                  A.escapeHtml(app.label) +
+                  "</div>" +
+                  '<div class="method-sub">' +
+                  A.escapeHtml(app.detail) +
+                  "</div>" +
+                  "</div>" +
+                  '<span class="chev">›</span>' +
+                  "</button>"
+                );
+              }).join("") +
+              "</div>" +
+              '<div class="field mt-md">' +
+              '<label class="field-label" for="upiIdInput">Or enter UPI ID</label>' +
+              '<input class="input" id="upiIdInput" type="text" placeholder="name@bank" ' +
+              'autocomplete="off" spellcheck="false" />' +
+              "</div>" +
+              '<div class="rp-paybar">' +
+              '<button class="btn btn--primary btn--block" id="upiPayBtn" type="button" disabled>' +
+              "Pay " +
+              A.fmtINR(inv.balance) +
+              "</button>" +
+              "</div>" +
+              '<div class="rp-secure mt-sm">🔒 Secured by Aptivo Pay</div>';
+
+            A.openSheet("Pay via UPI", body, function (sheet) {
+              A.qsa(".option-row", sheet).forEach(function (row) {
+                row.addEventListener("click", function () {
+                  var appId = row.getAttribute("data-upi");
+                  var app = null;
+                  for (var i = 0; i < A.Pay.UPI_APPS.length; i++) {
+                    if (A.Pay.UPI_APPS[i].id === appId) {
+                      app = A.Pay.UPI_APPS[i];
+                      break;
+                    }
+                  }
+                  if (!app) return;
+                  doPay(inv, "upi", app.label + " · " + app.detail);
+                });
+              });
+
+              var input = sheet.querySelector("#upiIdInput");
+              var payBtn = sheet.querySelector("#upiPayBtn");
+
+              input.addEventListener("input", function () {
+                var v = input.value.trim();
+                var valid = /^[\w.\-]+@[\w\-]+$/.test(v);
+                payBtn.disabled = !valid;
+              });
+
+              payBtn.addEventListener("click", function () {
+                if (payBtn.disabled) return;
+                doPay(inv, "upi", input.value.trim());
+              });
+            });
+          }
+
+          /* ================================================================ */
+          /*  Card                                                            */
+          /* ================================================================ */
+          function openCardSheet(inv) {
+            var body =
+              miniMerchant(inv) +
+              '<div class="field">' +
+              '<label class="field-label" for="cardNo">Card number</label>' +
+              '<input class="input" id="cardNo" type="text" inputmode="numeric" ' +
+              'placeholder="1234 5678 9012 3456" maxlength="19" autocomplete="off" />' +
+              '<div class="t-caption muted" id="cardBrand" style="margin-top:3px;min-height:17px"></div>' +
+              "</div>" +
+              '<div class="field">' +
+              '<label class="field-label" for="cardName">Name on card</label>' +
+              '<input class="input" id="cardName" type="text" placeholder="As printed on card" ' +
+              'autocomplete="off" />' +
+              "</div>" +
+              '<div style="display:flex;gap:9px">' +
+              '<div class="field" style="flex:1">' +
+              '<label class="field-label" for="cardExp">Expiry</label>' +
+              '<input class="input" id="cardExp" type="text" inputmode="numeric" ' +
+              'placeholder="MM/YY" maxlength="5" autocomplete="off" />' +
+              "</div>" +
+              '<div class="field" style="flex:1">' +
+              '<label class="field-label" for="cardCvv">CVV</label>' +
+              '<input class="input" id="cardCvv" type="password" inputmode="numeric" ' +
+              'placeholder="•••" maxlength="4" autocomplete="off" />' +
+              "</div>" +
+              "</div>" +
+              '<div class="rp-paybar">' +
+              '<button class="btn btn--primary btn--block" id="cardPayBtn" type="button" disabled>' +
+              "Pay " +
+              A.fmtINR(inv.balance) +
+              "</button>" +
+              "</div>" +
+              '<div class="rp-secure mt-sm">🔒 Secured by Aptivo Pay · Card details are not stored</div>';
+
+            A.openSheet("Pay via Card", body, function (sheet) {
+              var no = sheet.querySelector("#cardNo");
+              var name = sheet.querySelector("#cardName");
+              var exp = sheet.querySelector("#cardExp");
+              var cvv = sheet.querySelector("#cardCvv");
+              var brandEl = sheet.querySelector("#cardBrand");
+              var payBtn = sheet.querySelector("#cardPayBtn");
+
+              function detectBrand(digits) {
+                if (!digits) return "";
+                if (/^4/.test(digits)) return "Visa";
+                if (/^5[1-5]/.test(digits)) return "Mastercard";
+                if (/^6/.test(digits)) return "RuPay";
+                return "Card";
+              }
+
+              function validate() {
+                var digits = no.value.replace(/\D/g, "");
+                var expDigits = exp.value.replace(/\D/g, "");
+                var cvvDigits = cvv.value.replace(/\D/g, "");
+                var nameOk = name.value.trim().length >= 2;
+
+                var noOk = digits.length >= 15 && digits.length <= 16;
+                var mm = parseInt(expDigits.slice(0, 2), 10);
+                var expOk = expDigits.length === 4 && mm >= 1 && mm <= 12;
+                var cvvOk = cvvDigits.length >= 3;
+
+                payBtn.disabled = !(noOk && nameOk && expOk && cvvOk);
+              }
+
+              no.addEventListener("input", function () {
+                var digits = no.value.replace(/\D/g, "").slice(0, 16);
+                no.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+                brandEl.textContent = detectBrand(digits);
+                validate();
+              });
+
+              exp.addEventListener("input", function () {
+                var digits = exp.value.replace(/\D/g, "").slice(0, 4);
+                if (digits.length >= 3) {
+                  exp.value = digits.slice(0, 2) + "/" + digits.slice(2);
+                } else {
+                  exp.value = digits;
+                }
+                validate();
+              });
+
+              cvv.addEventListener("input", function () {
+                cvv.value = cvv.value.replace(/\D/g, "").slice(0, 4);
+                validate();
+              });
+
+              name.addEventListener("input", validate);
+
+              payBtn.addEventListener("click", function () {
+                if (payBtn.disabled) return;
+                var digits = no.value.replace(/\D/g, "");
+                var brand = detectBrand(digits);
+                var last4 = digits.slice(-4);
+                doPay(inv, "card", brand + " •••• " + last4);
+              });
+            });
+          }
+
+          /* ================================================================ */
+          /*  Net Banking                                                     */
+          /* ================================================================ */
+          function openNetbankingSheet(inv) {
+            var body =
+              miniMerchant(inv) +
+              '<div class="t-overline muted" style="margin-bottom:9px">Choose bank</div>' +
+              "<div>" +
+              A.Pay.BANKS.map(function (bank) {
+                return (
+                  '<button class="option-row" type="button" ' +
+                  'data-bank="' +
+                  A.escapeHtml(bank) +
+                  '">' +
+                  '<div class="method-icon">🏦</div>' +
+                  '<div class="method-main">' +
+                  '<div class="method-title">' +
+                  A.escapeHtml(bank) +
+                  "</div>" +
+                  "</div>" +
+                  '<span class="chev">›</span>' +
+                  "</button>"
+                );
+              }).join("") +
+              "</div>" +
+              '<div class="rp-secure mt-md">🔒 You will be redirected to your bank\'s secure page</div>';
+
+            A.openSheet("Pay via Net Banking", body, function (sheet) {
+              A.qsa(".option-row", sheet).forEach(function (row) {
+                row.addEventListener("click", function () {
+                  var bank = row.getAttribute("data-bank");
+                  doPay(inv, "netbanking", bank);
+                });
+              });
+            });
+          }
+
+          /* ================================================================ */
+          /*  Wallet                                                          */
+          /* ================================================================ */
+          function openWalletSheet(inv) {
+            var body =
+              miniMerchant(inv) +
+              '<div class="t-overline muted" style="margin-bottom:9px">Choose wallet</div>' +
+              "<div>" +
+              A.Pay.WALLETS.map(function (w) {
+                return (
+                  '<button class="option-row" type="button" ' +
+                  'data-wallet="' +
+                  A.escapeHtml(w) +
+                  '">' +
+                  '<div class="method-icon">💼</div>' +
+                  '<div class="method-main">' +
+                  '<div class="method-title">' +
+                  A.escapeHtml(w) +
+                  "</div>" +
+                  "</div>" +
+                  '<span class="chev">›</span>' +
+                  "</button>"
+                );
+              }).join("") +
+              "</div>" +
+              '<div class="rp-secure mt-md">🔒 Secured by Aptivo Pay</div>';
+
+            A.openSheet("Pay via Wallet", body, function (sheet) {
+              A.qsa(".option-row", sheet).forEach(function (row) {
+                row.addEventListener("click", function () {
+                  var w = row.getAttribute("data-wallet");
+                  doPay(inv, "wallet", w);
+                });
+              });
+            });
+          }
+
+          /* ================================================================ */
+          /*  doPay — create order and route to processing                    */
+          /* ================================================================ */
+          function doPay(inv, method, methodDetail) {
+            var txn = A.Pay.createOrder({
+              invoiceNumber: inv.invoiceNumber,
+              amount: inv.balance,
+              method: method,
+              methodDetail: methodDetail,
+            });
+
+            A.closeSheet();
+            setTimeout(function () {
+              window.location.href =
+                "payment-processing.html?txn=" + encodeURIComponent(txn.id);
+            }, 200);
+          }
+
+          /* ================================================================ */
+          /*  ••• menu                                                        */
+          /* ================================================================ */
+          function openMenu() {
+            var outcome = A.Pay.getOutcome();
+            var simFail = outcome === "failure";
+
+            var sheetHtml =
+              '<div class="stack">' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="simfail">' +
+              (simFail
+                ? "Next payment will succeed"
+                : "Simulate failure on next payment") +
+              "</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="history">' +
+              "Payment history</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="selftest">' +
+              "Run self-test</button>" +
+              '<button class="btn btn--danger btn--block" type="button" data-act="reset">' +
+              "Reset demo data</button>" +
+              "</div>";
+
+            A.openSheet("Options", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="simfail"]')
+                .addEventListener("click", function () {
+                  var next = simFail ? "success" : "failure";
+                  A.Pay.setOutcome(next);
+                  A.closeSheet();
+                  A.toast(
+                    next === "failure"
+                      ? "Next payment will fail"
+                      : "Next payment will succeed",
+                  );
+                });
+
+              sheet
+                .querySelector('[data-act="history"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "payment-history.html";
+                });
+
+              sheet
+                .querySelector('[data-act="selftest"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.selfTest();
+                  A.toast("selfTest logged to console");
+                });
+
+              sheet
+                .querySelector('[data-act="reset"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Reset demo data?",
+                    message:
+                      "This restores the seeded invoices, receipts and transactions.",
+                    okText: "Reset",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.reset();
+                    A.toast("Demo data reset");
+                    loadAndRender();
+                  });
+                });
+            });
+          }
+
+          /* ---- start ---- */
+          loadAndRender();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

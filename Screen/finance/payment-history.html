@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Payment history · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="payment.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <button class="back-btn" id="backBtn" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1 class="header-title">Payment history</h1>
+        <button
+          class="header-action"
+          id="menuBtn"
+          type="button"
+          aria-label="More options"
+        >
+          •••
+        </button>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+    </div>
+
+    <script src="common.js"></script>
+    <script src="payment.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady && Aptivo.Pay)
+            return Aptivo.onReady(init);
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js / payment.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+          var filter = "all";
+          var deepLinkTxnId = A.getParam("txn") || "";
+
+          /* ---------- header ---------- */
+          A.qs("#backBtn").addEventListener("click", function () {
+            var ref = document.referrer || "";
+            if (
+              ref.indexOf("finance-overview") !== -1 ||
+              ref.indexOf("payment-") !== -1 ||
+              ref.indexOf("invoices") !== -1 ||
+              ref.indexOf("invoice-details") !== -1 ||
+              ref.indexOf("receipts") !== -1
+            ) {
+              window.history.back();
+            } else {
+              window.location.href = "finance-overview.html";
+            }
+          });
+
+          A.qs("#menuBtn").addEventListener("click", openMenu);
+
+          /* ---------- nav delegation ---------- */
+          main.addEventListener("click", function (e) {
+            var el =
+              e.target && e.target.closest
+                ? e.target.closest("[data-href]")
+                : null;
+            if (el) {
+              var href = el.getAttribute("data-href");
+              if (href) window.location.href = href;
+              return;
+            }
+            var rb =
+              e.target && e.target.closest
+                ? e.target.closest("[data-txn]")
+                : null;
+            if (rb) {
+              var id = rb.getAttribute("data-txn");
+              var t = A.Pay.getTxn(id);
+              if (t) openTxnSheet(t);
+            }
+          });
+
+          /* ================================================================ */
+          /*  helpers                                                         */
+          /* ================================================================ */
+          function fmtDateTime(iso) {
+            if (!iso) return "—";
+            var datePart = String(iso).slice(0, 10);
+            var timePart = String(iso).slice(11, 16);
+            return A.fmtDate(datePart) + (timePart ? " at " + timePart : "");
+          }
+
+          function shortMethod(t) {
+            var label = A.Pay.methodLabelShort(t.method);
+            if (t.methodDetail) {
+              var first = String(t.methodDetail).split(" \u00B7 ")[0];
+              return label + " \u00B7 " + first;
+            }
+            return label;
+          }
+
+          function sumBy(arr, status) {
+            return arr.reduce(function (s, t) {
+              return s + (t.status === status ? Number(t.amount) || 0 : 0);
+            }, 0);
+          }
+
+          /* ================================================================ */
+          /*  row card                                                        */
+          /* ================================================================ */
+          function txnRow(t) {
+            var title = t.invoiceNumber || "—";
+            var isFailed = t.status === "failed";
+
+            var reasonLine =
+              isFailed && t.failureReason
+                ? '<div class="t-caption" style="color:var(--color-danger);font-weight:600;margin-top:2px">' +
+                  A.escapeHtml(t.failureReason) +
+                  "</div>"
+                : "";
+
+            return (
+              '<button class="card card--tap" type="button" data-txn="' +
+              A.escapeHtml(t.id) +
+              '">' +
+              '<div class="list-main">' +
+              '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">' +
+              '<div class="list-title">' +
+              A.escapeHtml(title) +
+              "</div>" +
+              A.Pay.txnPill(t.status) +
+              "</div>" +
+              '<div class="list-sub">' +
+              A.escapeHtml(shortMethod(t)) +
+              "</div>" +
+              '<div class="list-sub">' +
+              A.escapeHtml(fmtDateTime(t.createdAt)) +
+              "</div>" +
+              reasonLine +
+              "</div>" +
+              '<div class="list-right">' +
+              '<div class="list-amount">' +
+              A.fmtINR(t.amount) +
+              "</div>" +
+              (isFailed
+                ? '<div class="t-caption muted">not charged</div>'
+                : "") +
+              "</div>" +
+              '<span class="chev">›</span>' +
+              "</button>"
+            );
+          }
+
+          /* ================================================================ */
+          /*  strip text                                                      */
+          /* ================================================================ */
+          function stripFor(f, list, captured, failed) {
+            if (list.length === 0) {
+              var map = {
+                all: "No transactions yet",
+                success: "No successful payments",
+                failed: "No failed payments",
+                pending: "No pending payments",
+              };
+              return map[f] || "No transactions yet";
+            }
+            if (f === "failed") {
+              return (
+                list.length +
+                " failed \u00B7 " +
+                A.fmtINR(failed) +
+                " attempted"
+              );
+            }
+            if (f === "pending") {
+              return list.length + " pending";
+            }
+            return (
+              list.length +
+              (f === "success" ? " successful" : " transactions") +
+              " \u00B7 " +
+              A.fmtINR(captured) +
+              " captured"
+            );
+          }
+
+          /* ================================================================ */
+          /*  render                                                          */
+          /* ================================================================ */
+          function renderContent() {
+            /* ensure seeded */
+            A.Pay.getTxns();
+
+            var all = A.Pay.listTxns("all");
+            var success = A.Pay.listTxns("success");
+            var failed = A.Pay.listTxns("failed");
+            var pending = A.Pay.listTxns("pending");
+
+            var capturedTotal = sumBy(all, "captured");
+            var failedTotal = sumBy(all, "failed");
+
+            var active = all;
+            if (filter === "success") active = success;
+            else if (filter === "failed") active = failed;
+            else if (filter === "pending") active = pending;
+
+            /* ---- chips ---- */
+            function chipBtn(f, label, count) {
+              return (
+                '<button class="chip' +
+                (filter === f ? " chip--active" : "") +
+                '" ' +
+                'type="button" data-filter="' +
+                f +
+                '">' +
+                label +
+                " " +
+                count +
+                "</button>"
+              );
+            }
+
+            var chips =
+              '<div class="chips" id="chips">' +
+              chipBtn("all", "All", all.length) +
+              chipBtn("success", "Successful", success.length) +
+              chipBtn("failed", "Failed", failed.length) +
+              chipBtn("pending", "Pending", pending.length) +
+              "</div>";
+
+            /* ---- strip ---- */
+            var strip =
+              '<div class="t-body2 muted" style="margin-bottom:9px">' +
+              A.escapeHtml(
+                stripFor(filter, active, capturedTotal, failedTotal),
+              ) +
+              "</div>";
+
+            /* ---- body ---- */
+            var bodyHtml;
+            if (active.length === 0) {
+              var emptyMap = {
+                all: [
+                  "No transactions yet",
+                  "Payments made against your flat will appear here.",
+                ],
+                success: [
+                  "No successful payments",
+                  "Completed payments will appear here.",
+                ],
+                failed: [
+                  "No failed payments",
+                  "Nothing has failed \u2014 nice.",
+                ],
+                pending: [
+                  "No pending payments",
+                  "Unconfirmed transactions will appear here.",
+                ],
+              };
+              var em = emptyMap[filter] || emptyMap.all;
+              bodyHtml =
+                '<div class="empty">' +
+                '<div class="empty-icon">₹</div>' +
+                '<div class="empty-title">' +
+                A.escapeHtml(em[0]) +
+                "</div>" +
+                '<div class="empty-text">' +
+                A.escapeHtml(em[1]) +
+                "</div>" +
+                "</div>";
+            } else {
+              bodyHtml = active.map(txnRow).join("");
+            }
+
+            main.innerHTML = chips + strip + bodyHtml;
+
+            A.qsa("#chips .chip").forEach(function (c) {
+              c.addEventListener("click", function () {
+                filter = c.getAttribute("data-filter");
+                renderContent();
+              });
+            });
+          }
+
+          /* ================================================================ */
+          /*  detail sheet                                                    */
+          /* ================================================================ */
+          function openTxnSheet(t) {
+            var inv = t.invoiceNumber
+              ? A.Store.getInvoice(t.invoiceNumber)
+              : null;
+            var isFailed = t.status === "failed";
+            var isCaptured = t.status === "captured";
+
+            var kvs = "";
+            function kv(k, v, cls) {
+              return (
+                '<div class="kv">' +
+                '<span class="kv-k">' +
+                A.escapeHtml(k) +
+                "</span>" +
+                '<span class="kv-v ' +
+                (cls || "") +
+                '">' +
+                A.escapeHtml(v) +
+                "</span>" +
+                "</div>"
+              );
+            }
+
+            if (t.paymentId) kvs += kv("Payment ID", t.paymentId, "txn-id");
+            kvs += kv("Order ID", t.orderId || "—", "txn-id");
+            kvs += kv("Transaction ID", t.id, "txn-id");
+            kvs += kv("Method", A.Pay.methodLabel(t.method));
+            if (t.methodDetail) kvs += kv("Method detail", t.methodDetail);
+            if (t.invoiceNumber) kvs += kv("Invoice", t.invoiceNumber);
+            if (t.receiptNumber) kvs += kv("Receipt", t.receiptNumber);
+            kvs += kv("Created at", fmtDateTime(t.createdAt));
+            if (t.capturedAt)
+              kvs += kv("Captured at", fmtDateTime(t.capturedAt));
+            if (isFailed && t.failureReason) {
+              kvs +=
+                '<div class="kv">' +
+                '<span class="kv-k">Reason</span>' +
+                '<span class="kv-v" style="color:var(--color-danger)">' +
+                A.escapeHtml(t.failureReason) +
+                "</span>" +
+                "</div>";
+            }
+
+            var notice = "";
+            if (isFailed) {
+              notice =
+                '<div class="notice mt-sm">' +
+                '<span class="notice-icon">ℹ️</span>' +
+                "<div>No amount was deducted for this attempt. You can retry the payment or use a different method.</div>" +
+                "</div>";
+            } else if (isCaptured) {
+              notice =
+                '<div class="notice notice--info mt-sm">' +
+                '<span class="notice-icon">✓</span>' +
+                "<div>This payment was captured successfully" +
+                (t.receiptNumber
+                  ? " and a receipt <strong>" +
+                    A.escapeHtml(t.receiptNumber) +
+                    "</strong> was generated"
+                  : "") +
+                ".</div>" +
+                "</div>";
+            }
+
+            var summaryCard =
+              '<div class="card card--flat">' +
+              '<div class="row">' +
+              '<div style="min-width:0">' +
+              '<div class="t-sub1 truncate">' +
+              A.escapeHtml(t.invoiceNumber || "—") +
+              "</div>" +
+              '<div class="t-body2 muted">' +
+              A.escapeHtml(fmtDateTime(t.createdAt)) +
+              "</div>" +
+              "</div>" +
+              A.Pay.txnPill(t.status) +
+              "</div>" +
+              '<div class="mt-sm" style="font-size:22px;line-height:28px;font-weight:700;' +
+              'font-variant-numeric:tabular-nums">' +
+              A.fmtINR(t.amount) +
+              "</div>" +
+              "</div>";
+
+            var detailCard = '<div class="card mt-sm">' + kvs + "</div>";
+
+            var actions = "";
+            if (t.invoiceNumber && inv) {
+              actions +=
+                '<button class="btn btn--ghost btn--block" type="button" data-go="invoice">' +
+                "View invoice</button>";
+            }
+            if (t.receiptNumber) {
+              actions +=
+                '<button class="btn btn--ghost btn--block" type="button" data-go="receipt">' +
+                "View receipt</button>";
+            }
+            if (isFailed && t.invoiceNumber) {
+              actions +=
+                '<button class="btn btn--primary btn--block" type="button" data-go="retry">' +
+                "Retry payment</button>";
+            }
+            actions +=
+              '<button class="btn btn--ghost btn--block" type="button" data-go="close">Close</button>';
+
+            var body =
+              summaryCard +
+              detailCard +
+              notice +
+              '<div class="stack mt-md">' +
+              actions +
+              "</div>";
+
+            A.openSheet("Transaction details", body, function (sheet) {
+              var closeBtn = sheet.querySelector('[data-go="close"]');
+              if (closeBtn) closeBtn.addEventListener("click", A.closeSheet);
+
+              var invBtn = sheet.querySelector('[data-go="invoice"]');
+              if (invBtn && inv) {
+                invBtn.addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href =
+                    "invoice-details.html?id=" +
+                    encodeURIComponent(t.invoiceNumber);
+                });
+              }
+
+              var recBtn = sheet.querySelector('[data-go="receipt"]');
+              if (recBtn) {
+                recBtn.addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "receipts.html";
+                });
+              }
+
+              var retryBtn = sheet.querySelector('[data-go="retry"]');
+              if (retryBtn) {
+                retryBtn.addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href =
+                    "pay-invoice.html?id=" +
+                    encodeURIComponent(t.invoiceNumber);
+                });
+              }
+            });
+          }
+
+          /* ================================================================ */
+          /*  ••• menu                                                        */
+          /* ================================================================ */
+          function openMenu() {
+            var outcome = A.Pay.getOutcome();
+            var simFail = outcome === "failure";
+
+            var sheetHtml =
+              '<div class="stack">' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="overview">Finance overview</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="invoices">View all invoices</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="receipts">Receipts</button>' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="simfail">' +
+              (simFail
+                ? "Next payment will succeed"
+                : "Simulate failure on next payment") +
+              "</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="selftest">Run self-test</button>' +
+              '<button class="btn btn--danger btn--block" type="button" data-act="reset">Reset demo data</button>' +
+              "</div>";
+
+            A.openSheet("Options", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="overview"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "finance-overview.html";
+                });
+              sheet
+                .querySelector('[data-act="invoices"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "invoices.html";
+                });
+              sheet
+                .querySelector('[data-act="receipts"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "receipts.html";
+                });
+
+              sheet
+                .querySelector('[data-act="simfail"]')
+                .addEventListener("click", function () {
+                  var next = simFail ? "success" : "failure";
+                  A.Pay.setOutcome(next);
+                  A.closeSheet();
+                  A.toast(
+                    next === "failure"
+                      ? "Next payment will fail"
+                      : "Next payment will succeed",
+                  );
+                });
+
+              sheet
+                .querySelector('[data-act="selftest"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.selfTest();
+                  A.toast("selfTest logged to console");
+                });
+
+              sheet
+                .querySelector('[data-act="reset"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Reset demo data?",
+                    message:
+                      "This restores the seeded invoices, receipts and transactions.",
+                    okText: "Reset",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.reset();
+                    A.toast("Demo data reset");
+                    renderContent();
+                  });
+                });
+            });
+          }
+
+          /* ---- start ---- */
+          renderContent();
+
+          /* ---- deep link: ?txn=<id> auto-opens the detail sheet ---- */
+          if (deepLinkTxnId) {
+            var dt = A.Pay.getTxn(deepLinkTxnId);
+            if (dt) {
+              setTimeout(function () {
+                openTxnSheet(dt);
+              }, 150);
+            } else {
+              A.toast("Transaction not found");
+            }
+            /* clear the param so a refresh doesn't re-open the sheet */
+            try {
+              if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, "", window.location.pathname);
+              }
+            } catch (e) {}
+          }
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Processing payment · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="payment.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <button class="back-btn" id="backBtn" type="button" aria-label="Cancel">
+          ‹
+        </button>
+        <h1 class="header-title">Processing</h1>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+    </div>
+
+    <script src="common.js"></script>
+    <script src="payment.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady && Aptivo.Pay) {
+            return Aptivo.onReady(init);
+          }
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js / payment.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+          var txnId = A.getParam("txn") || "";
+
+          var stepTimer = null;
+          var finishTimer = null;
+          var stepIdx = 0;
+          var STEPS = [
+            "Contacting payment gateway…",
+            "Verifying with your bank…",
+            "Confirming payment…",
+          ];
+          var TOTAL_MS = 2200;
+          var STEP_MS = 720;
+
+          /* ---------- header back = cancel ---------- */
+          A.qs("#backBtn").addEventListener("click", function () {
+            if (!txnId) {
+              window.location.href = "invoices.html";
+              return;
+            }
+
+            A.confirm({
+              title: "Cancel this payment?",
+              message:
+                "Your payment is still being processed. If you leave now, the transaction will stay pending.",
+              okText: "Cancel payment",
+              cancelText: "Keep waiting",
+              danger: true,
+            }).then(function (leave) {
+              if (!leave) return;
+              stopTimers();
+              var txn = A.Pay.getTxn(txnId);
+              if (txn) {
+                window.location.href =
+                  "pay-invoice.html?id=" +
+                  encodeURIComponent(txn.invoiceNumber);
+              } else {
+                window.location.href = "invoices.html";
+              }
+            });
+          });
+
+          /* ---------- guard: no txn id ---------- */
+          if (!txnId) {
+            renderError(
+              "Missing transaction id",
+              "No payment session was provided.",
+            );
+            return;
+          }
+
+          var txn = A.Pay.getTxn(txnId);
+          if (!txn) {
+            renderError(
+              "Payment session not found",
+              "The transaction " + txnId + " could not be located.",
+            );
+            return;
+          }
+
+          /* ---------- already resolved: short-circuit ---------- */
+          if (txn.status === "captured") {
+            redirect("payment-success.html?txn=" + encodeURIComponent(txnId));
+            return;
+          }
+          if (txn.status === "failed") {
+            redirect("payment-failure.html?txn=" + encodeURIComponent(txnId));
+            return;
+          }
+
+          /* ---------- render + run ---------- */
+          renderProcessing(txn);
+          runProcessing(txn);
+
+          /* ================================================================ */
+          /*  helpers                                                         */
+          /* ================================================================ */
+          function redirect(url) {
+            window.location.replace(url);
+          }
+
+          function stopTimers() {
+            if (stepTimer) {
+              clearInterval(stepTimer);
+              stepTimer = null;
+            }
+            if (finishTimer) {
+              clearTimeout(finishTimer);
+              finishTimer = null;
+            }
+          }
+
+          function methodLine(txn) {
+            var label = A.Pay.methodLabel(txn.method);
+            return txn.methodDetail ? label + " · " + txn.methodDetail : label;
+          }
+
+          /* ================================================================ */
+          /*  render                                                          */
+          /* ================================================================ */
+          function renderProcessing(txn) {
+            var flat = A.Store.getFlat();
+            var initial = (flat.society || "S").charAt(0).toUpperCase();
+
+            main.innerHTML =
+              '<div class="processing">' +
+              '<div class="spinner" role="status" aria-label="Processing"></div>' +
+              "<div>" +
+              '<div class="processing-amount">' +
+              A.fmtINR(txn.amount) +
+              "</div>" +
+              '<div class="processing-title" style="margin-top:4px">Processing payment</div>' +
+              '<div class="processing-sub" id="stepText" style="margin-top:6px">' +
+              A.escapeHtml(STEPS[0]) +
+              "</div>" +
+              "</div>" +
+              '<div class="card card--flat" style="width:100%;max-width:340px">' +
+              '<div class="row">' +
+              '<div style="min-width:0">' +
+              '<div class="t-body2 muted">Paying to</div>' +
+              '<div class="t-sub2 truncate">' +
+              A.escapeHtml(flat.society || "—") +
+              "</div>" +
+              '<div class="t-caption muted">' +
+              A.escapeHtml(
+                (flat.block || "") + ", Flat " + (flat.flatNumber || ""),
+              ) +
+              "</div>" +
+              "</div>" +
+              '<div class="rp-merchant-logo" style="flex:0 0 40px">' +
+              A.escapeHtml(initial) +
+              "</div>" +
+              "</div>" +
+              '<div class="divider"></div>' +
+              '<div class="kv">' +
+              '<span class="kv-k">Invoice</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(txn.invoiceNumber) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Method</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(methodLine(txn)) +
+              "</span>" +
+              "</div>" +
+              "</div>" +
+              '<div class="t-caption muted">Do not close this window</div>' +
+              "</div>";
+          }
+
+          /* ================================================================ */
+          /*  run                                                             */
+          /* ================================================================ */
+          function runProcessing(txn) {
+            var stepEl = A.qs("#stepText");
+
+            stepTimer = setInterval(function () {
+              stepIdx = (stepIdx + 1) % STEPS.length;
+              if (stepEl) stepEl.textContent = STEPS[stepIdx];
+            }, STEP_MS);
+
+            finishTimer = setTimeout(function () {
+              stopTimers();
+
+              var outcome =
+                A.Pay.getOutcome() === "failure" ? "failure" : "success";
+              var updated = A.Pay.process(txn.id, outcome);
+
+              /* one-shot toggle: reset outcome to success so the next payment is normal */
+              if (outcome === "failure") A.Pay.setOutcome("success");
+
+              if (!updated) {
+                renderError(
+                  "Payment session lost",
+                  "The transaction could not be finalised. Please try again.",
+                );
+                return;
+              }
+
+              if (updated.status === "captured") {
+                redirect(
+                  "payment-success.html?txn=" + encodeURIComponent(updated.id),
+                );
+              } else if (updated.status === "failed") {
+                redirect(
+                  "payment-failure.html?txn=" + encodeURIComponent(updated.id),
+                );
+              } else {
+                /* unexpected status — send to failure for safety */
+                redirect(
+                  "payment-failure.html?txn=" + encodeURIComponent(updated.id),
+                );
+              }
+            }, TOTAL_MS);
+          }
+
+          /* ================================================================ */
+          /*  error state                                                     */
+          /* ================================================================ */
+          function renderError(title, text) {
+            main.innerHTML =
+              '<div class="err-block">' +
+              '<div class="empty-icon">!</div>' +
+              '<div class="empty-title">' +
+              A.escapeHtml(title) +
+              "</div>" +
+              '<div class="empty-text">' +
+              A.escapeHtml(text) +
+              "</div>" +
+              '<button class="btn btn--primary" id="goInvBtn" type="button">View all invoices</button>' +
+              '<button class="btn btn--ghost" id="goHistBtn" type="button" style="margin-top:9px">' +
+              "Payment history</button>" +
+              "</div>";
+
+            A.qs("#goInvBtn").addEventListener("click", function () {
+              window.location.replace("invoices.html");
+            });
+            A.qs("#goHistBtn").addEventListener("click", function () {
+              window.location.replace("payment-history.html");
+            });
+          }
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

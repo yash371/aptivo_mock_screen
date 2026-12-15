@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Payment failed · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="payment.css" />
+    <style>
+      /* page-scoped animation only — payment.css untouched */
+      @keyframes crossPop {
+        0% {
+          transform: scale(0.4);
+          opacity: 0;
+        }
+        60% {
+          transform: scale(1.08);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      @keyframes riseIn {
+        0% {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-5px);
+        }
+        40% {
+          transform: translateX(5px);
+        }
+        60% {
+          transform: translateX(-3px);
+        }
+        80% {
+          transform: translateX(3px);
+        }
+      }
+      .result-icon--fail {
+        animation: crossPop 420ms ease-out;
+      }
+      .result-title {
+        animation: riseIn 380ms ease-out 60ms both;
+      }
+      .result-amount {
+        animation: riseIn 380ms ease-out 140ms both;
+      }
+      .fail-reason {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 59, 48, 0.12);
+        color: #c62a20;
+        border: 1px solid rgba(255, 59, 48, 0.25);
+        border-radius: var(--radius-pill);
+        padding: 5px 12px;
+        font-size: 13px;
+        line-height: 19px;
+        font-weight: 600;
+        margin-top: var(--space-sm);
+        animation: shake 480ms ease-in-out 420ms 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <h1 class="header-title">Payment failed</h1>
+        <button
+          class="header-action"
+          id="menuBtn"
+          type="button"
+          aria-label="More options"
+        >
+          •••
+        </button>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+
+      <div class="action-bar" id="actionBar">
+        <button class="btn btn--ghost" id="historyBtn" type="button">
+          History
+        </button>
+        <button class="btn btn--primary" id="retryBtn" type="button">
+          Retry payment
+        </button>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script src="payment.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady && Aptivo.Pay) {
+            return Aptivo.onReady(init);
+          }
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js / payment.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+          var actionBar = A.qs("#actionBar");
+          var txnId = A.getParam("txn") || "";
+
+          A.qs("#menuBtn").addEventListener("click", openMenu);
+
+          /* ---------- resolve txn ---------- */
+          if (!txnId) {
+            showError(
+              "Missing transaction id",
+              "No payment reference was provided.",
+            );
+            return;
+          }
+
+          var txn = A.Pay.getTxn(txnId);
+          if (!txn) {
+            showError(
+              "Payment not found",
+              "We could not locate transaction " + txnId + ".",
+            );
+            return;
+          }
+
+          /* ---------- status guards ---------- */
+          if (txn.status === "captured") {
+            window.location.replace(
+              "payment-success.html?txn=" + encodeURIComponent(txnId),
+            );
+            return;
+          }
+
+          if (txn.status === "created" || txn.status === "pending") {
+            showPending(txn);
+            return;
+          }
+
+          /* failed → render failure */
+          renderFailure(txn);
+
+          /* ================================================================ */
+          /*  action bar                                                      */
+          /* ================================================================ */
+          A.qs("#historyBtn").addEventListener("click", function () {
+            window.location.href = "payment-history.html";
+          });
+
+          A.qs("#retryBtn").addEventListener("click", function () {
+            if (!txn.invoiceNumber) {
+              window.location.href = "invoices.html";
+              return;
+            }
+            window.location.href =
+              "pay-invoice.html?id=" + encodeURIComponent(txn.invoiceNumber);
+          });
+
+          /* ================================================================ */
+          /*  helpers                                                         */
+          /* ================================================================ */
+          function fmtDateTime(iso) {
+            if (!iso) return "—";
+            var datePart = String(iso).slice(0, 10);
+            var timePart = String(iso).slice(11, 16);
+            return A.fmtDate(datePart) + (timePart ? " at " + timePart : "");
+          }
+
+          function methodLine(t) {
+            var label = A.Pay.methodLabel(t.method);
+            return t.methodDetail ? label + " · " + t.methodDetail : label;
+          }
+
+          function hideActionBar() {
+            if (actionBar && actionBar.parentNode)
+              actionBar.parentNode.removeChild(actionBar);
+          }
+
+          /* ================================================================ */
+          /*  failure                                                         */
+          /* ================================================================ */
+          function renderFailure(t) {
+            var flat = A.Store.getFlat();
+            var paidTo = flat.society || "—";
+            var flatLine =
+              (flat.block || "") + ", Flat " + (flat.flatNumber || "");
+            var reason =
+              t.failureReason || "Transaction could not be completed";
+
+            main.innerHTML =
+              '<div class="result">' +
+              '<div class="result-icon result-icon--fail">✕</div>' +
+              '<div class="result-title">Payment failed</div>' +
+              '<div class="result-amount">' +
+              A.fmtINR(t.amount) +
+              "</div>" +
+              '<div class="result-sub">' +
+              "Attempted on " +
+              A.escapeHtml(fmtDateTime(t.createdAt)) +
+              "</div>" +
+              '<div class="fail-reason">⚠️ ' +
+              A.escapeHtml(reason) +
+              "</div>" +
+              "</div>" +
+              '<section class="section">' +
+              '<div class="card">' +
+              '<div class="kv">' +
+              '<span class="kv-k">Order ID</span>' +
+              '<span class="kv-v txn-id" style="font-weight:500;color:var(--color-text-2)">' +
+              A.escapeHtml(t.orderId || "—") +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Invoice</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(t.invoiceNumber || "—") +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Method</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(methodLine(t)) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Paid to</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(paidTo) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Flat</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(flatLine) +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Reason</span>' +
+              '<span class="kv-v" style="color:var(--color-danger)">' +
+              A.escapeHtml(reason) +
+              "</span>" +
+              "</div>" +
+              "</div>" +
+              "</section>" +
+              '<div class="notice">' +
+              '<span class="notice-icon">ℹ️</span>' +
+              "<div>No amount has been deducted. You can retry the payment or use a " +
+              "different payment method.</div>" +
+              "</div>" +
+              '<div class="stack mt-md">' +
+              '<button class="btn btn--primary btn--block" type="button" id="retryInlineBtn">' +
+              "Retry payment" +
+              "</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" id="invoiceInlineBtn">' +
+              "View invoice details" +
+              "</button>" +
+              "</div>";
+
+            var retryInline = A.qs("#retryInlineBtn");
+            if (retryInline) {
+              retryInline.addEventListener("click", function () {
+                window.location.href =
+                  "pay-invoice.html?id=" + encodeURIComponent(t.invoiceNumber);
+              });
+            }
+
+            var invBtn = A.qs("#invoiceInlineBtn");
+            if (invBtn) {
+              invBtn.addEventListener("click", function () {
+                window.location.href =
+                  "invoice-details.html?id=" +
+                  encodeURIComponent(t.invoiceNumber);
+              });
+            }
+          }
+
+          /* ================================================================ */
+          /*  pending / created                                               */
+          /* ================================================================ */
+          function showPending(t) {
+            hideActionBar();
+            main.innerHTML =
+              '<div class="result">' +
+              '<div class="result-icon" style="background:rgba(255,149,0,.15);color:var(--color-warning)">⏳</div>' +
+              '<div class="result-title">Payment pending</div>' +
+              '<div class="result-amount">' +
+              A.fmtINR(t.amount) +
+              "</div>" +
+              '<div class="result-sub">' +
+              "This payment has not been confirmed by the gateway yet." +
+              "</div>" +
+              "</div>" +
+              '<div class="card">' +
+              '<div class="kv">' +
+              '<span class="kv-k">Invoice</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(t.invoiceNumber || "—") +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Order ID</span>' +
+              '<span class="kv-v txn-id">' +
+              A.escapeHtml(t.orderId || "—") +
+              "</span>" +
+              "</div>" +
+              '<div class="kv">' +
+              '<span class="kv-k">Method</span>' +
+              '<span class="kv-v">' +
+              A.escapeHtml(methodLine(t)) +
+              "</span>" +
+              "</div>" +
+              "</div>" +
+              '<div class="stack mt-md">' +
+              '<button class="btn btn--primary btn--block" type="button" id="resumeBtn">' +
+              "Resume payment" +
+              "</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" id="histBtn">' +
+              "View payment history" +
+              "</button>" +
+              "</div>" +
+              '<div class="notice mt-md">' +
+              '<span class="notice-icon">ℹ️</span>' +
+              "<div>If the gateway has already captured this payment, the status will update " +
+              "automatically once it is reconciled.</div>" +
+              "</div>";
+
+            A.qs("#resumeBtn").addEventListener("click", function () {
+              window.location.href =
+                "payment-processing.html?txn=" + encodeURIComponent(t.id);
+            });
+            A.qs("#histBtn").addEventListener("click", function () {
+              window.location.href = "payment-history.html";
+            });
+          }
+
+          /* ================================================================ */
+          /*  error state                                                     */
+          /* ================================================================ */
+          function showError(title, text) {
+            hideActionBar();
+            main.innerHTML =
+              '<div class="err-block">' +
+              '<div class="empty-icon">!</div>' +
+              '<div class="empty-title">' +
+              A.escapeHtml(title) +
+              "</div>" +
+              '<div class="empty-text">' +
+              A.escapeHtml(text) +
+              "</div>" +
+              '<button class="btn btn--primary" id="goHistBtn" type="button">Payment history</button>' +
+              '<button class="btn btn--ghost" id="goInvBtn" type="button" style="margin-top:9px">' +
+              "View all invoices</button>" +
+              "</div>";
+
+            A.qs("#goHistBtn").addEventListener("click", function () {
+              window.location.replace("payment-history.html");
+            });
+            A.qs("#goInvBtn").addEventListener("click", function () {
+              window.location.replace("invoices.html");
+            });
+          }
+
+          /* ================================================================ */
+          /*  ••• menu                                                        */
+          /* ================================================================ */
+          function openMenu() {
+            var sheetHtml =
+              '<div class="stack">' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="history">' +
+              "Payment history</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="overview">' +
+              "Finance overview</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="selftest">' +
+              "Run self-test</button>" +
+              '<button class="btn btn--danger btn--block" type="button" data-act="reset">' +
+              "Reset demo data</button>" +
+              "</div>";
+
+            A.openSheet("Options", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="history"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "payment-history.html";
+                });
+
+              sheet
+                .querySelector('[data-act="overview"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.replace("finance-overview.html");
+                });
+
+              sheet
+                .querySelector('[data-act="selftest"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.selfTest();
+                  A.toast("selfTest logged to console");
+                });
+
+              sheet
+                .querySelector('[data-act="reset"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Reset demo data?",
+                    message:
+                      "This restores the seeded invoices, receipts and transactions.",
+                    okText: "Reset",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.reset();
+                    A.toast("Demo data reset");
+                    window.location.replace("finance-overview.html");
+                  });
+                });
+            });
+          }
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>
