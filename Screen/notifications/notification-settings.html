@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Notification settings · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <button class="back-btn" id="backBtn" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1 class="header-title">Notification settings</h1>
+        <button
+          class="header-action"
+          id="menuBtn"
+          type="button"
+          aria-label="More options"
+        >
+          •••
+        </button>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady)
+            return Aptivo.onReady(init);
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+
+          /* ---------- header ---------- */
+          A.qs("#backBtn").addEventListener("click", function () {
+            var ref = document.referrer || "";
+            if (
+              ref.indexOf("notification-centre") !== -1 ||
+              ref.indexOf("notification-details") !== -1
+            ) {
+              window.history.back();
+            } else {
+              window.location.href = "notification-centre.html";
+            }
+          });
+
+          A.qs("#menuBtn").addEventListener("click", openMenu);
+
+          /* ================================================================ */
+          /*  render                                                          */
+          /* ================================================================ */
+          function render() {
+            var s = A.Store.getSettings();
+
+            var catMeta = [
+              {
+                key: "general",
+                title: "General announcements",
+                sub: "Society notices, AGM, newsletters",
+              },
+              {
+                key: "community",
+                title: "Community updates",
+                sub: "Events, celebrations, meetups",
+              },
+              {
+                key: "service",
+                title: "Service updates",
+                sub: "Maintenance, lift, water supply",
+              },
+              {
+                key: "promotional",
+                title: "Promotional notifications",
+                sub: "Offers and product updates",
+              },
+            ];
+
+            var html = "";
+
+            /* ---------- master toggle ---------- */
+            html +=
+              '<section class="section">' +
+              '<div class="section-title"><h2>Push notifications</h2></div>' +
+              '<div class="card">' +
+              toggleRow(
+                "push",
+                "Receive push notifications",
+                s.push
+                  ? "You'll get updates on this device"
+                  : "All push notifications are paused",
+                s.push,
+                false,
+              ) +
+              "</div>" +
+              "</section>";
+
+            /* ---------- category toggles ---------- */
+            var catRows = catMeta
+              .map(function (c) {
+                var on = !!(s.categories && s.categories[c.key]);
+                return toggleRow("cat-" + c.key, c.title, c.sub, on, !s.push);
+              })
+              .join("");
+
+            html +=
+              '<section class="section">' +
+              '<div class="section-title"><h2>Categories</h2></div>' +
+              '<div class="card' +
+              (s.push ? "" : " settings-card--dim") +
+              '">' +
+              catRows +
+              "</div>" +
+              "</section>";
+
+            /* ---------- sound & vibration ---------- */
+            var soundRows =
+              toggleRow(
+                "sound",
+                "Notification sound",
+                "Play a sound when a notification arrives",
+                s.sound,
+                !s.push,
+              ) +
+              toggleRow(
+                "vibration",
+                "Vibration",
+                "Vibrate when a notification arrives",
+                s.vibration,
+                !s.push,
+              );
+
+            html +=
+              '<section class="section">' +
+              '<div class="section-title"><h2>Sound &amp; vibration</h2></div>' +
+              '<div class="card' +
+              (s.push ? "" : " settings-card--dim") +
+              '">' +
+              soundRows +
+              "</div>" +
+              "</section>";
+
+            /* ---------- live summary ---------- */
+            html +=
+              '<section class="section">' +
+              '<div class="section-title"><h2>Summary</h2></div>' +
+              summaryCard(s) +
+              "</section>";
+
+            /* ---------- reset ---------- */
+            html +=
+              '<div class="mt-sm">' +
+              '<button class="btn btn--ghost btn--block" type="button" id="resetBtn">' +
+              "Reset to defaults" +
+              "</button>" +
+              "</div>";
+
+            main.innerHTML = html;
+
+            /* ---------- wire toggles ---------- */
+            A.qsa("input[type='checkbox']", main).forEach(function (input) {
+              input.addEventListener("change", function () {
+                handleToggle(input.getAttribute("data-key"), input.checked);
+              });
+            });
+
+            /* ---------- wire reset ---------- */
+            var resetBtn = A.qs("#resetBtn");
+            if (resetBtn) {
+              resetBtn.addEventListener("click", function () {
+                A.confirm({
+                  title: "Reset settings?",
+                  message:
+                    "This restores all notification preferences to their defaults.",
+                  okText: "Reset",
+                  danger: true,
+                }).then(function (ok) {
+                  if (!ok) return;
+                  A.Store.resetSettings();
+                  A.toast("Settings reset to defaults");
+                  render();
+                });
+              });
+            }
+          }
+
+          /* ================================================================ */
+          /*  row builders                                                    */
+          /* ================================================================ */
+          function toggleRow(key, title, sub, checked, disabled) {
+            var rowClass =
+              "settings-row" + (disabled ? " settings-row--disabled" : "");
+            return (
+              '<div class="' +
+              rowClass +
+              '">' +
+              '<div class="settings-main">' +
+              '<div class="settings-title">' +
+              A.escapeHtml(title) +
+              "</div>" +
+              '<div class="settings-sub">' +
+              A.escapeHtml(sub) +
+              "</div>" +
+              "</div>" +
+              '<label class="toggle">' +
+              '<input type="checkbox" data-key="' +
+              A.escapeHtml(key) +
+              '" ' +
+              (checked ? "checked " : "") +
+              (disabled ? "disabled " : "") +
+              'aria-label="' +
+              A.escapeHtml(title) +
+              '" />' +
+              '<span class="toggle-track"><span class="toggle-thumb"></span></span>' +
+              "</label>" +
+              "</div>"
+            );
+          }
+
+          function summaryCard(s) {
+            if (!s.push) {
+              return (
+                '<div class="card card--flat">' +
+                '<div class="row">' +
+                '<div class="notif-icon" style="background:var(--color-surface-alt);color:var(--color-text-2)">🔕</div>' +
+                '<div style="flex:1;min-width:0">' +
+                '<div class="t-sub2">Push notifications are paused</div>' +
+                '<div class="t-caption muted">' +
+                "No notifications will be delivered to this device until you turn them back on." +
+                "</div>" +
+                "</div>" +
+                "</div>" +
+                "</div>"
+              );
+            }
+
+            var on = [];
+            var off = [];
+            [
+              { key: "general", label: "General" },
+              { key: "community", label: "Community" },
+              { key: "service", label: "Service" },
+              { key: "promotional", label: "Promotional" },
+            ].forEach(function (c) {
+              if (s.categories && s.categories[c.key]) on.push(c.label);
+              else off.push(c.label);
+            });
+
+            var onLine = on.length
+              ? '<div class="kv"><span class="kv-k">You\'ll receive</span>' +
+                '<span class="kv-v">' +
+                A.escapeHtml(on.join(", ")) +
+                "</span></div>"
+              : '<div class="kv"><span class="kv-k">You\'ll receive</span>' +
+                '<span class="kv-v">No categories</span></div>';
+
+            var offLine = off.length
+              ? '<div class="kv"><span class="kv-k">Muted</span>' +
+                '<span class="kv-v" style="color:var(--color-text-2);font-weight:500">' +
+                A.escapeHtml(off.join(", ")) +
+                "</span></div>"
+              : "";
+
+            var extras = [];
+            if (s.sound) extras.push("Sound");
+            if (s.vibration) extras.push("Vibration");
+
+            var extraLine = extras.length
+              ? '<div class="kv"><span class="kv-k">Alerts</span>' +
+                '<span class="kv-v">' +
+                A.escapeHtml(extras.join(" · ")) +
+                "</span></div>"
+              : '<div class="kv"><span class="kv-k">Alerts</span>' +
+                '<span class="kv-v" style="color:var(--color-text-2);font-weight:500">Silent</span></div>';
+
+            return (
+              '<div class="card">' + onLine + offLine + extraLine + "</div>"
+            );
+          }
+
+          /* ================================================================ */
+          /*  toggle handler                                                  */
+          /* ================================================================ */
+          function handleToggle(key, value) {
+            if (!key) return;
+
+            if (key === "push") {
+              A.Store.updateSettings({ push: !!value });
+              A.toast(
+                value
+                  ? "Push notifications enabled"
+                  : "Push notifications paused",
+              );
+              render();
+              return;
+            }
+
+            if (key === "sound") {
+              A.Store.updateSettings({ sound: !!value });
+              A.toast(value ? "Sound on" : "Sound off");
+              render();
+              return;
+            }
+
+            if (key === "vibration") {
+              A.Store.updateSettings({ vibration: !!value });
+              A.toast(value ? "Vibration on" : "Vibration off");
+              render();
+              return;
+            }
+
+            if (key.indexOf("cat-") === 0) {
+              var cat = key.slice(4);
+              var patch = { categories: {} };
+              patch.categories[cat] = !!value;
+              A.Store.updateSettings(patch);
+              A.toast(
+                A.categoryLabel(cat) +
+                  (value ? " notifications on" : " notifications off"),
+              );
+              render();
+              return;
+            }
+          }
+
+          /* ================================================================ */
+          /*  ••• menu                                                        */
+          /* ================================================================ */
+          function openMenu() {
+            var sheetHtml =
+              '<div class="stack">' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="centre">' +
+              "Back to notifications</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="selftest">' +
+              "Run self-test</button>" +
+              '<button class="btn btn--danger btn--block" type="button" data-act="resetdata">' +
+              "Reset demo data</button>" +
+              "</div>";
+
+            A.openSheet("Options", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="centre"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "notification-centre.html";
+                });
+
+              sheet
+                .querySelector('[data-act="selftest"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.selfTest();
+                  A.toast("selfTest logged to console");
+                });
+
+              sheet
+                .querySelector('[data-act="resetdata"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Reset demo data?",
+                    message:
+                      "This restores the 12 seeded notifications and default settings.",
+                    okText: "Reset",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.reset();
+                    A.toast("Demo data reset");
+                    render();
+                  });
+                });
+            });
+          }
+
+          /* ---- start ---- */
+          render();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

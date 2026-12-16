@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Notifications · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <h1 class="header-title">Notifications</h1>
+        <button
+          class="header-action"
+          id="menuBtn"
+          type="button"
+          aria-label="More options"
+        >
+          •••
+        </button>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady)
+            return Aptivo.onReady(init);
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+
+          var tab = "all"; // "all" | "unread"
+          var category = "all"; // "all" | CAT key
+
+          /* ---------- header ••• menu ---------- */
+          A.qs("#menuBtn").addEventListener("click", openMenu);
+
+          /* ---------- click delegation on body ---------- */
+          main.addEventListener("click", function (e) {
+            var target = e.target;
+            if (!target || !target.closest) return;
+
+            /* 1. per-row ⋮ menu — must win over the row click */
+            var moreBtn = target.closest("[data-more]");
+            if (moreBtn) {
+              e.stopPropagation();
+              var mid = moreBtn.getAttribute("data-more");
+              var mn = A.Store.getNotification(mid);
+              if (mn) openRowMenu(mn);
+              return;
+            }
+
+            /* 2. row tap — mark read + navigate to details */
+            var row = target.closest("[data-id]");
+            if (row) {
+              var id = row.getAttribute("data-id");
+              var n = A.Store.getNotification(id);
+              if (!n) return;
+              if (!n.read) A.Store.markRead(id);
+              window.location.href =
+                "notification-details.html?id=" + encodeURIComponent(id);
+              return;
+            }
+
+            /* 3. tab button */
+            var tabBtn = target.closest("[data-tab]");
+            if (tabBtn) {
+              tab = tabBtn.getAttribute("data-tab");
+              render();
+              return;
+            }
+
+            /* 4. category chip */
+            var chipBtn = target.closest("[data-cat]");
+            if (chipBtn) {
+              category = chipBtn.getAttribute("data-cat");
+              render();
+              return;
+            }
+          });
+
+          /* ================================================================ */
+          /*  render                                                          */
+          /* ================================================================ */
+          function render() {
+            var counts = A.Store.counts();
+            var list = A.Store.getNotifications({
+              tab: tab,
+              category: category,
+            });
+
+            var html = "";
+
+            /* ---------- segmented tabs ---------- */
+            html +=
+              '<div class="seg-tabs" role="tablist">' +
+              segTab("all", "All", counts.total) +
+              segTab("unread", "Unread", counts.unread) +
+              "</div>";
+
+            /* ---------- category chips ---------- */
+            html +=
+              '<div class="chips" id="chips">' + chipRow(counts) + "</div>";
+
+            /* ---------- list or empty ---------- */
+            if (list.length === 0) {
+              html += emptyState();
+            } else {
+              html +=
+                '<div class="notif-list">' +
+                list.map(rowHtml).join("") +
+                "</div>";
+            }
+
+            main.innerHTML = html;
+          }
+
+          function segTab(key, label, count) {
+            var active = tab === key ? " seg-tab--active" : "";
+            return (
+              '<button class="seg-tab' +
+              active +
+              '" type="button" ' +
+              'role="tab" data-tab="' +
+              key +
+              '">' +
+              label +
+              '<span class="seg-count">' +
+              count +
+              "</span>" +
+              "</button>"
+            );
+          }
+
+          function chipRow(counts) {
+            var out = "";
+            out += chip("all", "All", counts.total);
+            A.CAT_ORDER.forEach(function (key) {
+              var c = counts.byCategory[key] || 0;
+              out += chip(key, A.categoryLabel(key), c);
+            });
+            return out;
+          }
+
+          function chip(key, label, count) {
+            var active = category === key ? " chip--active" : "";
+            return (
+              '<button class="chip' +
+              active +
+              '" type="button" ' +
+              'data-cat="' +
+              key +
+              '">' +
+              A.escapeHtml(label) +
+              '<span class="chip-count">' +
+              count +
+              "</span>" +
+              "</button>"
+            );
+          }
+
+          function rowHtml(n) {
+            var readClass = n.read ? " notif-row--read" : "";
+            var dot = n.read
+              ? ""
+              : '<span class="notif-dot" aria-label="Unread"></span>';
+
+            return (
+              '<div class="notif-row' +
+              readClass +
+              '" role="button" tabindex="0" ' +
+              'data-id="' +
+              A.escapeHtml(n.id) +
+              '">' +
+              '<div class="notif-icon" style="' +
+              A.escapeHtml(A.categoryTileStyle(n.category)) +
+              '">' +
+              A.escapeHtml(A.categoryIcon(n.category)) +
+              "</div>" +
+              '<div class="notif-main">' +
+              '<div class="notif-title">' +
+              dot +
+              '<span class="notif-title-text">' +
+              A.escapeHtml(n.title) +
+              "</span>" +
+              "</div>" +
+              '<div class="notif-preview">' +
+              A.escapeHtml(n.preview || "") +
+              "</div>" +
+              '<div class="notif-meta">' +
+              A.categoryPill(n.category) +
+              '<span class="notif-time">' +
+              A.escapeHtml(A.fmtTimeAgo(n.createdAt)) +
+              "</span>" +
+              "</div>" +
+              "</div>" +
+              '<button class="notif-more" type="button" aria-label="More actions" ' +
+              'data-more="' +
+              A.escapeHtml(n.id) +
+              '">⋮</button>' +
+              "</div>"
+            );
+          }
+
+          function emptyState() {
+            if (tab === "unread") {
+              return (
+                '<div class="empty">' +
+                '<div class="empty-icon">✓</div>' +
+                '<div class="empty-title">You\'re all caught up</div>' +
+                '<div class="empty-text">' +
+                "No unread notifications" +
+                (category !== "all"
+                  ? " in " + A.escapeHtml(A.categoryLabel(category))
+                  : "") +
+                " right now." +
+                "</div>" +
+                "</div>"
+              );
+            }
+            if (category !== "all") {
+              return (
+                '<div class="empty">' +
+                '<div class="empty-icon">' +
+                A.escapeHtml(A.categoryIcon(category)) +
+                "</div>" +
+                '<div class="empty-title">No ' +
+                A.escapeHtml(A.categoryLabel(category)) +
+                " notifications</div>" +
+                '<div class="empty-text">' +
+                "Nothing here yet. Try a different category." +
+                "</div>" +
+                "</div>"
+              );
+            }
+            return (
+              '<div class="empty">' +
+              '<div class="empty-icon">🔔</div>' +
+              '<div class="empty-title">No notifications yet</div>' +
+              '<div class="empty-text">' +
+              "Updates about your flat, society events and payments will appear here." +
+              "</div>" +
+              "</div>"
+            );
+          }
+
+          /* ================================================================ */
+          /*  per-row ⋮ menu                                                  */
+          /* ================================================================ */
+          function openRowMenu(n) {
+            var toggleLabel = n.read ? "Mark as unread" : "Mark as read";
+            var toggleAct = n.read ? "unread" : "read";
+
+            var sheetHtml =
+              '<div class="card card--flat">' +
+              '<div class="row">' +
+              '<div style="min-width:0">' +
+              '<div class="t-sub2 truncate">' +
+              A.escapeHtml(n.title) +
+              "</div>" +
+              '<div class="t-caption muted">' +
+              A.escapeHtml(A.fmtTimeAgo(n.createdAt)) +
+              "</div>" +
+              "</div>" +
+              "</div>" +
+              "</div>" +
+              '<div class="stack mt-md">' +
+              '<button class="btn btn--primary btn--block" type="button" data-act="open">' +
+              "Open details</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="' +
+              toggleAct +
+              '">' +
+              toggleLabel +
+              "</button>" +
+              '<button class="btn btn--danger btn--block" type="button" data-act="delete">' +
+              "Delete</button>" +
+              "</div>";
+
+            A.openSheet("Notification", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="open"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  if (!n.read) A.Store.markRead(n.id);
+                  window.location.href =
+                    "notification-details.html?id=" + encodeURIComponent(n.id);
+                });
+
+              sheet
+                .querySelector('[data-act="' + toggleAct + '"]')
+                .addEventListener("click", function () {
+                  if (n.read) {
+                    A.Store.markUnread(n.id);
+                    A.toast("Marked as unread");
+                  } else {
+                    A.Store.markRead(n.id);
+                    A.toast("Marked as read");
+                  }
+                  A.closeSheet();
+                  render();
+                });
+
+              sheet
+                .querySelector('[data-act="delete"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Delete notification?",
+                    message: "This will remove it from your notification list.",
+                    okText: "Delete",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.deleteNotification(n.id);
+                    A.toast("Notification deleted");
+                    render();
+                  });
+                });
+            });
+          }
+
+          /* ================================================================ */
+          /*  ••• menu                                                        */
+          /* ================================================================ */
+          function openMenu() {
+            var counts = A.Store.counts();
+            var hasUnread = counts.unread > 0;
+            var hasAny = counts.total > 0;
+
+            var sheetHtml =
+              '<div class="stack">' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="settings">' +
+              "Notification settings</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="markall" ' +
+              (hasUnread ? "" : "disabled") +
+              ">" +
+              "Mark all as read" +
+              (hasUnread ? " (" + counts.unread + ")" : "") +
+              "</button>" +
+              '<button class="btn btn--danger btn--block" type="button" data-act="clearall" ' +
+              (hasAny ? "" : "disabled") +
+              ">" +
+              "Clear all notifications</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="selftest">' +
+              "Run self-test</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="reset">' +
+              "Reset demo data</button>" +
+              "</div>";
+
+            A.openSheet("Options", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="settings"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "notification-settings.html";
+                });
+
+              sheet
+                .querySelector('[data-act="markall"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.Store.markAllRead();
+                  A.toast("All notifications marked as read");
+                  render();
+                });
+
+              sheet
+                .querySelector('[data-act="clearall"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Clear all notifications?",
+                    message:
+                      "This will delete every notification. This action cannot be undone.",
+                    okText: "Clear all",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.clearAll();
+                    A.toast("All notifications cleared");
+                    render();
+                  });
+                });
+
+              sheet
+                .querySelector('[data-act="selftest"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.selfTest();
+                  A.toast("selfTest logged to console");
+                });
+
+              sheet
+                .querySelector('[data-act="reset"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Reset demo data?",
+                    message:
+                      "This restores the 12 seeded notifications and default settings.",
+                    okText: "Reset",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.reset();
+                    A.toast("Demo data reset");
+                    tab = "all";
+                    category = "all";
+                    render();
+                  });
+                });
+            });
+          }
+
+          /* ---- start ---- */
+          render();
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Notification · Aptivo</title>
+    <link rel="stylesheet" href="common.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <button class="back-btn" id="backBtn" type="button" aria-label="Back">
+          ‹
+        </button>
+        <h1 class="header-title">Notification</h1>
+        <button
+          class="header-action"
+          id="menuBtn"
+          type="button"
+          aria-label="More options"
+        >
+          •••
+        </button>
+      </header>
+
+      <main class="screen-body" id="body"></main>
+
+      <div class="action-bar" id="actionBar">
+        <button class="btn btn--danger" id="deleteBtn" type="button">
+          Delete
+        </button>
+        <button class="btn btn--ghost" id="toggleReadBtn" type="button">
+          Mark as unread
+        </button>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        function boot(attempt) {
+          attempt = attempt || 0;
+          if (typeof Aptivo !== "undefined" && Aptivo.onReady)
+            return Aptivo.onReady(init);
+          if (attempt > 20) {
+            document.body.innerHTML =
+              '<div style="padding:40px;font-family:sans-serif;color:#FF3B30">' +
+              "<h2>common.js did not load</h2><p>Check filename and folder.</p></div>";
+            return;
+          }
+          setTimeout(function () {
+            boot(attempt + 1);
+          }, 50);
+        }
+
+        function init() {
+          var A = Aptivo;
+          var main = A.qs("#body");
+          var actionBar = A.qs("#actionBar");
+          var id = A.getParam("id") || "";
+
+          var notif = id ? A.Store.getNotification(id) : null;
+
+          /* ---------- header ---------- */
+          A.qs("#backBtn").addEventListener("click", function () {
+            var ref = document.referrer || "";
+            if (ref.indexOf("notification-centre") !== -1) {
+              window.history.back();
+            } else {
+              window.location.href = "notification-centre.html";
+            }
+          });
+
+          A.qs("#menuBtn").addEventListener("click", openMenu);
+
+          /* ---------- unknown id ---------- */
+          if (!notif) {
+            renderNotFound();
+            return;
+          }
+
+          /* ---------- auto-mark read on open ---------- */
+          var wasUnread = !notif.read;
+          if (wasUnread) {
+            A.Store.markRead(notif.id);
+            notif = A.Store.getNotification(notif.id);
+            A.toast("Marked as read");
+          }
+
+          /* ---------- render ---------- */
+          render();
+
+          /* ---------- action bar ---------- */
+          A.qs("#deleteBtn").addEventListener("click", function () {
+            A.confirm({
+              title: "Delete notification?",
+              message: "This will remove it from your notification list.",
+              okText: "Delete",
+              danger: true,
+            }).then(function (ok) {
+              if (!ok) return;
+              A.Store.deleteNotification(notif.id);
+              A.toast("Notification deleted");
+              window.location.replace("notification-centre.html");
+            });
+          });
+
+          A.qs("#toggleReadBtn").addEventListener("click", function () {
+            if (notif.read) {
+              A.Store.markUnread(notif.id);
+              A.toast("Marked as unread");
+            } else {
+              A.Store.markRead(notif.id);
+              A.toast("Marked as read");
+            }
+            notif = A.Store.getNotification(notif.id);
+            render();
+          });
+
+          /* ================================================================ */
+          /*  render                                                          */
+          /* ================================================================ */
+          function render() {
+            var cat = notif.category;
+            var catMeta = A.CAT[cat] || A.CAT.general;
+
+            /* ---------- hero ---------- */
+            var hero =
+              '<section class="section">' +
+              '<div class="card">' +
+              '<div class="row row-top">' +
+              '<div class="notif-icon" style="' +
+              A.escapeHtml(A.categoryTileStyle(cat)) +
+              '">' +
+              A.escapeHtml(A.categoryIcon(cat)) +
+              "</div>" +
+              '<div style="flex:1;min-width:0;text-align:right">' +
+              A.categoryPill(cat) +
+              '<div class="t-caption muted" style="margin-top:6px">' +
+              A.escapeHtml(A.fmtDateTime(notif.createdAt)) +
+              "</div>" +
+              "</div>" +
+              "</div>" +
+              "</div>" +
+              "</section>";
+
+            /* ---------- title + body ---------- */
+            var bodyParagraphs = String(notif.body || "")
+              .split(/\n{2,}/)
+              .filter(function (p) {
+                return p.trim().length > 0;
+              })
+              .map(function (p) {
+                return (
+                  '<p class="t-body1" style="margin:0 0 12px;white-space:pre-line">' +
+                  A.escapeHtml(p) +
+                  "</p>"
+                );
+              })
+              .join("");
+
+            var content =
+              '<section class="section">' +
+              '<h2 class="t-h3" style="margin:0 0 10px">' +
+              A.escapeHtml(notif.title) +
+              "</h2>" +
+              "<div>" +
+              bodyParagraphs +
+              "</div>" +
+              "</section>";
+
+            /* ---------- attachment ---------- */
+            var attachment = "";
+            if (notif.imageDataUrl) {
+              attachment =
+                '<section class="section">' +
+                '<div class="section-title"><h2>Attachment</h2></div>' +
+                '<div class="card" style="padding:0;overflow:hidden">' +
+                '<img src="' +
+                A.escapeHtml(notif.imageDataUrl) +
+                '" ' +
+                'alt="' +
+                A.escapeHtml(notif.imageCaption || "Attachment") +
+                '" ' +
+                'style="display:block;width:100%;height:auto" />' +
+                (notif.imageCaption
+                  ? '<div class="t-caption muted" style="padding:9px 13px">' +
+                    A.escapeHtml(notif.imageCaption) +
+                    "</div>"
+                  : "") +
+                "</div>" +
+                "</section>";
+            }
+
+            /* ---------- sender card ---------- */
+            var sender =
+              '<section class="section">' +
+              '<div class="section-title"><h2>From</h2></div>' +
+              '<div class="card card--flat">' +
+              '<div class="row">' +
+              '<div class="notif-icon" style="' +
+              'background:var(--color-surface-alt);color:var(--color-text-2)">' +
+              A.escapeHtml(notif.senderInitials || "?") +
+              "</div>" +
+              '<div style="flex:1;min-width:0">' +
+              '<div class="t-sub2 truncate">' +
+              A.escapeHtml(notif.senderName || "Aptivo") +
+              "</div>" +
+              '<div class="t-caption muted">' +
+              A.escapeHtml(notif.senderRole || "Notification") +
+              " · via Aptivo" +
+              "</div>" +
+              "</div>" +
+              "</div>" +
+              "</div>" +
+              "</section>";
+
+            /* ---------- deep-link action ---------- */
+            var action = "";
+            if (notif.deepLink) {
+              action =
+                '<section class="section">' +
+                '<button class="btn btn--primary btn--block" type="button" id="deepLinkBtn">' +
+                A.escapeHtml(notif.deepLinkLabel || "Open") +
+                "</button>" +
+                "</section>";
+            }
+
+            main.innerHTML = hero + content + attachment + sender + action;
+
+            /* wire the deep-link button */
+            var dlBtn = A.qs("#deepLinkBtn");
+            if (dlBtn) {
+              dlBtn.addEventListener("click", function () {
+                window.location.href = notif.deepLink;
+              });
+            }
+
+            /* sync action-bar toggle label to current read state */
+            var toggle = A.qs("#toggleReadBtn");
+            if (toggle) {
+              toggle.textContent = notif.read
+                ? "Mark as unread"
+                : "Mark as read";
+            }
+          }
+
+          /* ================================================================ */
+          /*  not found                                                       */
+          /* ================================================================ */
+          function renderNotFound() {
+            if (actionBar && actionBar.parentNode) {
+              actionBar.parentNode.removeChild(actionBar);
+            }
+            main.innerHTML =
+              '<div class="err-block">' +
+              '<div class="empty-icon">?</div>' +
+              '<div class="empty-title">Notification not found</div>' +
+              '<div class="empty-text">' +
+              "No notification matches <strong>" +
+              A.escapeHtml(id || "—") +
+              "</strong>. It may have been deleted or the link is incorrect." +
+              "</div>" +
+              '<button class="btn btn--primary" id="goCentreBtn" type="button">' +
+              "Back to notifications" +
+              "</button>" +
+              "</div>";
+
+            A.qs("#goCentreBtn").addEventListener("click", function () {
+              window.location.href = "notification-centre.html";
+            });
+          }
+
+          /* ================================================================ */
+          /*  ••• menu                                                        */
+          /* ================================================================ */
+          function openMenu() {
+            var sheetHtml =
+              '<div class="stack">' +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="centre">' +
+              "Back to notifications</button>" +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="settings">' +
+              "Notification settings</button>" +
+              (notif && notif.deepLink
+                ? '<button class="btn btn--ghost btn--block" type="button" data-act="openlink">' +
+                  A.escapeHtml(notif.deepLinkLabel || "Open link") +
+                  "</button>"
+                : "") +
+              '<button class="btn btn--ghost btn--block" type="button" data-act="selftest">' +
+              "Run self-test</button>" +
+              '<button class="btn btn--danger btn--block" type="button" data-act="reset">' +
+              "Reset demo data</button>" +
+              "</div>";
+
+            A.openSheet("Options", sheetHtml, function (sheet) {
+              sheet
+                .querySelector('[data-act="centre"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "notification-centre.html";
+                });
+
+              sheet
+                .querySelector('[data-act="settings"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = "notification-settings.html";
+                });
+
+              var linkBtn = sheet.querySelector('[data-act="openlink"]');
+              if (linkBtn && notif && notif.deepLink) {
+                linkBtn.addEventListener("click", function () {
+                  A.closeSheet();
+                  window.location.href = notif.deepLink;
+                });
+              }
+
+              sheet
+                .querySelector('[data-act="selftest"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.selfTest();
+                  A.toast("selfTest logged to console");
+                });
+
+              sheet
+                .querySelector('[data-act="reset"]')
+                .addEventListener("click", function () {
+                  A.closeSheet();
+                  A.confirm({
+                    title: "Reset demo data?",
+                    message:
+                      "This restores the 12 seeded notifications and default settings.",
+                    okText: "Reset",
+                    danger: true,
+                  }).then(function (ok) {
+                    if (!ok) return;
+                    A.Store.reset();
+                    A.toast("Demo data reset");
+                    window.location.replace("notification-centre.html");
+                  });
+                });
+            });
+          }
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>
