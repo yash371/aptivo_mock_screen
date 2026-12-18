@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Profile · Aptivo</title>
+    <style>
+      /* ============================================================
+         Tokens — copied verbatim from the Notification Centre mock
+         ============================================================ */
+      :root {
+        --color-primary: #007aff;
+        --color-primary-dark: #0055b3;
+        --color-bg: #ffffff;
+        --color-surface: #f5f5f5;
+        --color-surface-alt: #ececec;
+        --color-page-bg: #e9edf3;
+        --color-text: #1a1a1a;
+        --color-text-2: #6b6b6b;
+        --color-success: #34c759;
+        --color-warning: #ff9500;
+        --color-danger: #ff3b30;
+        --color-border: #e0e0e0;
+        --color-overlay: rgba(0, 0, 0, 0.4);
+
+        --radius-xs: 4px;
+        --radius-sm: 9px;
+        --radius-md: 13px;
+        --radius-lg: 17px;
+        --radius-pill: 9999px;
+
+        --space-xs: 4px;
+        --space-sm: 9px;
+        --space-md: 17px;
+        --space-lg: 26px;
+        --space-xl: 34px;
+        --space-xxl: 52px;
+
+        --font:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial,
+          sans-serif;
+
+        --shadow-shell: 0 0 35px rgba(0, 0, 0, 0.08);
+        --shadow-card: 0 3px 12px rgba(0, 0, 0, 0.06);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--color-page-bg);
+        color: var(--color-text);
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+        -webkit-text-size-adjust: 100%;
+      }
+      button {
+        font-family: inherit;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      /* ---------- app shell ---------- */
+      .app {
+        max-width: 430px;
+        margin: 0 auto;
+        min-height: 100vh;
+        background: var(--color-bg);
+        box-shadow: var(--shadow-shell);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      /* ---------- header ---------- */
+      .header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: var(--space-sm);
+        padding: var(--space-sm) var(--space-md);
+        min-height: 56px;
+        background: var(--color-bg);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .header-title {
+        flex: 1;
+        margin: 0;
+        font-size: 20px;
+        line-height: 26px;
+        font-weight: 700;
+      }
+      .header-action {
+        border: none;
+        background: transparent;
+        color: var(--color-primary);
+        font-size: 15px;
+        line-height: 21px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 6px 8px;
+        border-radius: var(--radius-sm);
+      }
+      .header-action:active {
+        background: var(--color-surface);
+      }
+
+      /* ---------- cover ---------- */
+      .cover {
+        position: relative;
+        width: 100%;
+        height: 180px;
+        background: linear-gradient(135deg, #007aff 0%, #34c759 100%);
+        background-size: cover;
+        background-position: center;
+        overflow: hidden;
+      }
+      .cover.has-image {
+        background-color: #000;
+      }
+      .cover-empty-hint {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 13px;
+        font-weight: 500;
+        pointer-events: none;
+      }
+      .cover-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-pill);
+        border: none;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(4px);
+      }
+      .cover-btn:active {
+        background: rgba(0, 0, 0, 0.65);
+      }
+
+      /* ---------- avatar ---------- */
+      .avatar-wrap {
+        position: relative;
+        width: 104px;
+        height: 104px;
+        margin: -52px auto 0;
+        z-index: 2;
+      }
+      .avatar {
+        width: 104px;
+        height: 104px;
+        border-radius: var(--radius-pill);
+        border: 4px solid var(--color-bg);
+        background: linear-gradient(135deg, #007aff 0%, #0055b3 100%);
+        background-size: cover;
+        background-position: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 34px;
+        font-weight: 700;
+        overflow: hidden;
+        box-shadow: var(--shadow-card);
+      }
+      .avatar.has-image {
+        background-color: #ececec;
+      }
+      .avatar-camera {
+        position: absolute;
+        bottom: 2px;
+        right: 2px;
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-pill);
+        border: 2px solid var(--color-bg);
+        background: var(--color-primary);
+        color: #fff;
+        font-size: 14px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .avatar-camera:active {
+        background: var(--color-primary-dark);
+      }
+
+      /* ---------- name block ---------- */
+      .name-block {
+        text-align: center;
+        padding: var(--space-md) var(--space-md) var(--space-sm);
+      }
+      .name-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .name-text {
+        font-size: 22px;
+        line-height: 28px;
+        font-weight: 700;
+        color: var(--color-text);
+      }
+      .verified {
+        width: 18px;
+        height: 18px;
+        border-radius: var(--radius-pill);
+        background: var(--color-primary);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .flat-society {
+        margin-top: 4px;
+        font-size: 13px;
+        line-height: 19px;
+        color: var(--color-text-2);
+      }
+
+      /* ---------- body ---------- */
+      .screen-body {
+        flex: 1;
+        padding: var(--space-md);
+        padding-bottom: var(--space-xxl);
+      }
+
+      /* ---------- cards ---------- */
+      .card {
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        padding: var(--space-md);
+        box-shadow: var(--shadow-card);
+      }
+      .card + .card {
+        margin-top: var(--space-sm);
+      }
+
+      .section {
+        margin-bottom: var(--space-lg);
+      }
+      .section-title {
+        font-size: 12px;
+        line-height: 17px;
+        font-weight: 600;
+        color: var(--color-text-2);
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin: 0 0 var(--space-sm);
+        padding: 0 2px;
+      }
+
+      /* ---------- toggle row (calling) ---------- */
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-sm);
+      }
+      .toggle-icon {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-pill);
+        background: rgba(0, 122, 255, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+      .toggle-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .toggle-title {
+        font-size: 14px;
+        line-height: 21px;
+        font-weight: 600;
+      }
+      .toggle-sub {
+        font-size: 12px;
+        line-height: 17px;
+        color: var(--color-text-2);
+        margin-top: 1px;
+      }
+
+      /* switch */
+      .toggle {
+        position: relative;
+        display: inline-block;
+        flex: 0 0 46px;
+        width: 46px;
+        height: 28px;
+      }
+      .toggle input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 2;
+      }
+      .toggle-track {
+        position: absolute;
+        inset: 0;
+        background: var(--color-surface-alt);
+        border-radius: var(--radius-pill);
+        transition: background 0.18s ease;
+      }
+      .toggle-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 22px;
+        height: 22px;
+        background: #fff;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        transition: transform 0.18s ease;
+      }
+      .toggle input:checked ~ .toggle-track {
+        background: var(--color-primary);
+      }
+      .toggle input:checked ~ .toggle-track .toggle-thumb {
+        transform: translateX(18px);
+      }
+
+      /* ---------- info rows (work / hometown) ---------- */
+      .info-row {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-sm);
+        width: 100%;
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        padding: var(--space-md);
+        cursor: pointer;
+        text-align: left;
+      }
+      .info-row + .info-row {
+        margin-top: var(--space-sm);
+      }
+      .info-row:active {
+        background: var(--color-surface);
+      }
+      .info-icon {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-pill);
+        background: var(--color-surface);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+      .info-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .info-label {
+        font-size: 12px;
+        line-height: 17px;
+        font-weight: 600;
+        color: var(--color-text-2);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .info-value {
+        font-size: 14px;
+        line-height: 21px;
+        font-weight: 500;
+        color: var(--color-text);
+        margin-top: 2px;
+        word-break: break-word;
+      }
+      .info-value--empty {
+        color: var(--color-text-2);
+        font-weight: 400;
+      }
+      .info-chev {
+        flex: 0 0 auto;
+        align-self: center;
+        color: var(--color-text-2);
+        font-size: 20px;
+        line-height: 1;
+      }
+
+      /* ---------- bio card ---------- */
+      .bio-card {
+        cursor: pointer;
+        padding: var(--space-md);
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+      }
+      .bio-card:active {
+        background: var(--color-surface);
+      }
+      .bio-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      .bio-label {
+        font-size: 12px;
+        line-height: 17px;
+        font-weight: 600;
+        color: var(--color-text-2);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .bio-edit {
+        font-size: 12px;
+        color: var(--color-primary);
+        font-weight: 600;
+      }
+      .bio-text {
+        font-size: 14px;
+        line-height: 21px;
+        color: var(--color-text);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .bio-text--empty {
+        color: var(--color-text-2);
+        font-style: italic;
+      }
+
+      /* ---------- interests ---------- */
+      .interests-card {
+        cursor: pointer;
+        padding: var(--space-md);
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+      }
+      .interests-card:active {
+        background: var(--color-surface);
+      }
+      .interests-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .interest-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 12px;
+        border-radius: var(--radius-pill);
+        background: rgba(0, 122, 255, 0.13);
+        color: #0055b3;
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 600;
+      }
+      .interests-empty {
+        font-size: 14px;
+        line-height: 21px;
+        color: var(--color-text-2);
+        font-style: italic;
+      }
+
+      /* ---------- selectable chips (edit interests) ---------- */
+      .chip-select {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 7px 14px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        color: var(--color-text-2);
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .chip-select--active {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: #fff;
+      }
+      .chip-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      /* ---------- inputs ---------- */
+      .field {
+        margin-bottom: var(--space-md);
+      }
+      .field-label {
+        display: block;
+        font-size: 12px;
+        line-height: 17px;
+        font-weight: 600;
+        color: var(--color-text-2);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 6px;
+      }
+      .input,
+      .textarea {
+        width: 100%;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        padding: 11px 13px;
+        font-size: 14px;
+        line-height: 20px;
+        font-family: inherit;
+        color: var(--color-text);
+        background: var(--color-bg);
+        outline: none;
+        -webkit-appearance: none;
+      }
+      .input:focus,
+      .textarea:focus {
+        border-color: var(--color-primary);
+      }
+      .textarea {
+        resize: vertical;
+        min-height: 96px;
+      }
+      .field-hint {
+        font-size: 12px;
+        line-height: 17px;
+        color: var(--color-text-2);
+        margin-top: 4px;
+      }
+
+      /* ---------- buttons ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 11px 16px;
+        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        font-size: 14px;
+        line-height: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        background: var(--color-surface);
+        color: var(--color-text);
+      }
+      .btn:active {
+        filter: brightness(0.96);
+      }
+      .btn--primary {
+        background: var(--color-primary);
+        color: #fff;
+      }
+      .btn--primary:active {
+        background: var(--color-primary-dark);
+      }
+      .btn--ghost {
+        background: transparent;
+        border-color: var(--color-border);
+        color: var(--color-text);
+      }
+      .btn--danger {
+        background: rgba(255, 59, 48, 0.1);
+        color: var(--color-danger);
+      }
+      .btn--block {
+        width: 100%;
+      }
+      .btn--sm {
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+
+      /* ---------- overlay + sheet ---------- */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: var(--color-overlay);
+        z-index: 1000;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      .overlay--show {
+        opacity: 1;
+      }
+      .sheet {
+        position: fixed;
+        left: 50%;
+        bottom: 0;
+        width: 100%;
+        max-width: 430px;
+        max-height: 88vh;
+        overflow-y: auto;
+        background: var(--color-bg);
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.18);
+        z-index: 1001;
+        transform: translate(-50%, 100%);
+        transition: transform 0.25s ease;
+      }
+      .sheet--show {
+        transform: translate(-50%, 0);
+      }
+      .sheet-head {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-sm);
+        padding: var(--space-md) var(--space-md) var(--space-sm);
+        background: var(--color-bg);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .sheet-title {
+        margin: 0;
+        font-size: 18px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .sheet-close {
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: var(--color-surface);
+        border-radius: var(--radius-pill);
+        font-size: 16px;
+        line-height: 1;
+        color: var(--color-text-2);
+        cursor: pointer;
+      }
+      .sheet-body {
+        padding: var(--space-md);
+      }
+      .sheet-actions {
+        display: flex;
+        gap: var(--space-sm);
+        padding: var(--space-sm) var(--space-md) var(--space-md);
+      }
+      .sheet-actions .btn {
+        flex: 1;
+      }
+
+      /* ---------- toast ---------- */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 96px;
+        transform: translate(-50%, 12px);
+        max-width: 340px;
+        padding: 10px 18px;
+        border-radius: var(--radius-pill);
+        background: #1a1a1a;
+        color: #fff;
+        font-size: 14px;
+        line-height: 21px;
+        font-weight: 500;
+        text-align: center;
+        z-index: 2000;
+        opacity: 0;
+        transition:
+          opacity 0.2s ease,
+          transform 0.2s ease;
+        pointer-events: none;
+      }
+      .toast--show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="header" style="display: none">
+        <h1 class="header-title">Profile</h1>
+        <button class="header-action" id="editBtn" type="button">Edit</button>
+      </header>
+
+      <main id="body"></main>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ═════════════════════════════════════════════════════
+           Constants
+           ═════════════════════════════════════════════════════ */
+        var STORAGE_KEY = "aptivo_profile_v1";
+
+        var PREDEFINED_INTERESTS = [
+          "Cricket",
+          "Music",
+          "Reading",
+          "Cooking",
+          "Travel",
+          "Fitness",
+          "Photography",
+          "Movies",
+          "Gardening",
+          "Art",
+          "Technology",
+          "Yoga",
+          "Food",
+          "Pets",
+          "Sports",
+          "Design",
+        ];
+
+        var DEFAULT_STATE = {
+          coverImage: null,
+          avatar: null,
+          name: "Aarav Mehta",
+          flatNo: "A-101",
+          society: "The Royal Heritage Society",
+          verified: true,
+          callingEnabled: true,
+          bio: "",
+          work: "",
+          hometown: "",
+          interests: [],
+        };
+
+        /* ═════════════════════════════════════════════════════
+           State + storage
+           ═════════════════════════════════════════════════════ */
+        var state = null;
+
+        function load() {
+          var raw = null;
+          try {
+            raw = localStorage.getItem(STORAGE_KEY);
+          } catch (e) {}
+          var parsed = null;
+          try {
+            parsed = raw ? JSON.parse(raw) : null;
+          } catch (e) {}
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            typeof parsed.name === "string"
+          ) {
+            state = Object.assign({}, DEFAULT_STATE, parsed);
+          } else {
+            state = Object.assign({}, DEFAULT_STATE);
+            save();
+          }
+          return state;
+        }
+
+        function save() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (e) {}
+        }
+
+        function resetAll() {
+          state = Object.assign({}, DEFAULT_STATE);
+          save();
+        }
+
+        /* ═════════════════════════════════════════════════════
+           Helpers
+           ═════════════════════════════════════════════════════ */
+        function esc(v) {
+          return String(v === null || v === undefined ? "" : v)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function initials(name) {
+          var parts = String(name || "")
+            .trim()
+            .split(/\s+/);
+          if (!parts.length) return "?";
+          if (parts.length === 1) return parts[0][0].toUpperCase();
+          return (
+            parts[0][0].toUpperCase() + parts[parts.length - 1][0].toUpperCase()
+          );
+        }
+
+        function toast(msg) {
+          var t = document.createElement("div");
+          t.className = "toast";
+          t.textContent = String(msg);
+          document.body.appendChild(t);
+          requestAnimationFrame(function () {
+            t.classList.add("toast--show");
+          });
+          setTimeout(function () {
+            t.classList.remove("toast--show");
+            setTimeout(function () {
+              if (t.parentNode) t.parentNode.removeChild(t);
+            }, 250);
+          }, 2200);
+        }
+
+        /* ═════════════════════════════════════════════════════
+           Sheet system
+           ═════════════════════════════════════════════════════ */
+        var _sheet = null;
+
+        function closeSheet() {
+          if (!_sheet) return;
+          var els = _sheet;
+          _sheet = null;
+          els.overlay.classList.remove("overlay--show");
+          els.sheet.classList.remove("sheet--show");
+          setTimeout(function () {
+            if (els.overlay.parentNode)
+              els.overlay.parentNode.removeChild(els.overlay);
+            if (els.sheet.parentNode)
+              els.sheet.parentNode.removeChild(els.sheet);
+          }, 260);
+        }
+
+        function openSheet(opts) {
+          closeSheet();
+
+          var overlay = document.createElement("div");
+          overlay.className = "overlay";
+
+          var sheet = document.createElement("div");
+          sheet.className = "sheet";
+          sheet.setAttribute("role", "dialog");
+          sheet.setAttribute("aria-modal", "true");
+
+          var actionsHtml = opts.actionsHtml || "";
+
+          sheet.innerHTML =
+            '<div class="sheet-head">' +
+            '<h3 class="sheet-title">' +
+            esc(opts.title || "") +
+            "</h3>" +
+            '<button class="sheet-close" type="button" aria-label="Close">✕</button>' +
+            "</div>" +
+            '<div class="sheet-body">' +
+            (opts.bodyHtml || "") +
+            "</div>" +
+            actionsHtml;
+
+          document.body.appendChild(overlay);
+          document.body.appendChild(sheet);
+
+          overlay.addEventListener("click", closeSheet);
+          sheet
+            .querySelector(".sheet-close")
+            .addEventListener("click", closeSheet);
+
+          _sheet = { overlay: overlay, sheet: sheet };
+
+          requestAnimationFrame(function () {
+            overlay.classList.add("overlay--show");
+            sheet.classList.add("sheet--show");
+          });
+
+          if (typeof opts.onMount === "function") opts.onMount(sheet);
+          return sheet;
+        }
+
+        /* ═════════════════════════════════════════════════════
+           Image picker (file → data URL)
+           ═════════════════════════════════════════════════════ */
+        function pickImage(cb) {
+          var input = document.createElement("input");
+          input.type = "file";
+          input.accept = "image/*";
+          input.style.display = "none";
+          input.onchange = function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              cb(ev.target.result);
+            };
+            reader.readAsDataURL(file);
+          };
+          document.body.appendChild(input);
+          input.click();
+          setTimeout(function () {
+            if (input.parentNode) input.parentNode.removeChild(input);
+          }, 1000);
+        }
+
+        /* ═════════════════════════════════════════════════════
+           Render — main profile screen
+           ═════════════════════════════════════════════════════ */
+        function render() {
+          var body = document.getElementById("body");
+
+          /* cover */
+          var coverStyle = state.coverImage
+            ? "style=\"background-image:url('" + state.coverImage + "');\""
+            : "";
+          var coverClass = "cover" + (state.coverImage ? " has-image" : "");
+
+          var coverHtml =
+            '<div class="' +
+            coverClass +
+            '" ' +
+            coverStyle +
+            ">" +
+            (!state.coverImage
+              ? '<div class="cover-empty-hint">Tap 📷 to add a cover photo</div>'
+              : "") +
+            '<button class="cover-btn" type="button" data-act="edit-cover" aria-label="Change cover photo">📷</button>' +
+            "</div>";
+
+          /* avatar */
+          var avatarContent = state.avatar ? "" : esc(initials(state.name));
+          var avatarStyle = state.avatar
+            ? "style=\"background-image:url('" + state.avatar + "');\""
+            : "";
+          var avatarClass = "avatar" + (state.avatar ? " has-image" : "");
+
+          var avatarHtml =
+            '<div class="avatar-wrap">' +
+            '<div class="' +
+            avatarClass +
+            '" ' +
+            avatarStyle +
+            ">" +
+            avatarContent +
+            "</div>" +
+            '<button class="avatar-camera" type="button" data-act="edit-avatar" aria-label="Change profile picture">📷</button>' +
+            "</div>";
+
+          /* name block */
+          var verifiedHtml = state.verified
+            ? '<span class="verified" aria-label="Verified">✓</span>'
+            : "";
+
+          var nameHtml =
+            '<div class="name-block">' +
+            '<div class="name-row">' +
+            '<span class="name-text">' +
+            esc(state.name || "Your name") +
+            "</span>" +
+            verifiedHtml +
+            "</div>" +
+            '<div class="flat-society">' +
+            esc(state.flatNo || "—") +
+            " · " +
+            esc(state.society || "") +
+            "</div>" +
+            "</div>";
+
+          /* calling toggle */
+          var callingHtml =
+            '<div class="section">' +
+            '<div class="card">' +
+            '<div class="toggle-row">' +
+            '<div class="toggle-icon">📞</div>' +
+            '<div class="toggle-main">' +
+            '<div class="toggle-title">Enable calling</div>' +
+            '<div class="toggle-sub">Allow residents to call you from the app</div>' +
+            "</div>" +
+            '<label class="toggle">' +
+            '<input type="checkbox" id="callingToggle" ' +
+            (state.callingEnabled ? "checked " : "") +
+            "/>" +
+            '<span class="toggle-track"><span class="toggle-thumb"></span></span>' +
+            "</label>" +
+            "</div>" +
+            "</div>" +
+            "</div>";
+
+          /* work + hometown */
+          var workValue = state.work
+            ? '<div class="info-value">' + esc(state.work) + "</div>"
+            : '<div class="info-value info-value--empty">Add your work</div>';
+
+          var hometownValue = state.hometown
+            ? '<div class="info-value">' + esc(state.hometown) + "</div>"
+            : '<div class="info-value info-value--empty">Add your hometown</div>';
+
+          var detailsHtml =
+            '<div class="section">' +
+            '<button class="info-row" type="button" data-act="edit-work">' +
+            '<div class="info-icon">💼</div>' +
+            '<div class="info-main">' +
+            '<div class="info-label">Work</div>' +
+            workValue +
+            "</div>" +
+            '<span class="info-chev">›</span>' +
+            "</button>" +
+            '<button class="info-row" type="button" data-act="edit-hometown">' +
+            '<div class="info-icon">🏠</div>' +
+            '<div class="info-main">' +
+            '<div class="info-label">Hometown</div>' +
+            hometownValue +
+            "</div>" +
+            '<span class="info-chev">›</span>' +
+            "</button>" +
+            "</div>";
+
+          /* bio */
+          var bioBody = state.bio
+            ? '<div class="bio-text">' + esc(state.bio) + "</div>"
+            : '<div class="bio-text bio-text--empty">Add a short bio about yourself</div>';
+
+          var bioHtml =
+            '<div class="section">' +
+            '<button class="bio-card" type="button" data-act="edit-bio" style="display:block;width:100%;text-align:left;font-family:inherit;color:inherit">' +
+            '<div class="bio-label-row">' +
+            '<span class="bio-label">Bio</span>' +
+            '<span class="bio-edit">' +
+            (state.bio ? "Edit" : "Add") +
+            "</span>" +
+            "</div>" +
+            bioBody +
+            "</button>" +
+            "</div>";
+
+          /* interests */
+          var interestsInner = state.interests.length
+            ? '<div class="interests-chips">' +
+              state.interests
+                .map(function (i) {
+                  return '<span class="interest-chip">' + esc(i) + "</span>";
+                })
+                .join("") +
+              "</div>"
+            : '<div class="interests-empty">Add your interests</div>';
+
+          var interestsHtml =
+            '<div class="section">' +
+            '<button class="interests-card" type="button" data-act="edit-interests" style="display:block;width:100%;text-align:left;font-family:inherit;color:inherit">' +
+            '<div class="bio-label-row">' +
+            '<span class="bio-label">Interests</span>' +
+            '<span class="bio-edit">' +
+            (state.interests.length ? "Edit" : "Add") +
+            "</span>" +
+            "</div>" +
+            interestsInner +
+            "</button>" +
+            "</div>";
+
+          body.innerHTML =
+            coverHtml +
+            avatarHtml +
+            nameHtml +
+            '<div class="screen-body" style="padding-top:0">' +
+            callingHtml +
+            detailsHtml +
+            bioHtml +
+            interestsHtml +
+            "</div>";
+
+          /* wire calling toggle */
+          var t = document.getElementById("callingToggle");
+          if (t) {
+            t.addEventListener("change", function () {
+              state.callingEnabled = t.checked;
+              save();
+              toast(
+                state.callingEnabled ? "Calling enabled" : "Calling disabled",
+              );
+            });
+          }
+        }
+
+        /* ═════════════════════════════════════════════════════
+           Image edit sheet (cover or avatar)
+           ═════════════════════════════════════════════════════ */
+        function openImageSheet(kind) {
+          var label = kind === "cover" ? "cover photo" : "profile picture";
+          var key = kind === "cover" ? "coverImage" : "avatar";
+          var hasImage = !!state[key];
+
+          var actionsHtml =
+            '<div class="sheet-actions" style="flex-direction:column">' +
+            '<button class="btn btn--ghost btn--block" type="button" data-act="pick">🖼️ Choose from Library</button>' +
+            (hasImage
+              ? '<button class="btn btn--danger btn--block" type="button" data-act="remove">🗑️ Remove ' +
+                esc(label) +
+                "</button>"
+              : "") +
+            "</div>";
+
+          openSheet({
+            title: "Change " + label,
+            bodyHtml:
+              '<p style="margin:0;font-size:14px;line-height:21px;color:var(--color-text-2)">' +
+              "Pick a new image for your " +
+              esc(label) +
+              ". In the app, this opens the device's photo library." +
+              "</p>",
+            actionsHtml: actionsHtml,
+            onMount: function (root) {
+              root
+                .querySelector('[data-act="pick"]')
+                .addEventListener("click", function () {
+                  pickImage(function (dataUrl) {
+                    state[key] = dataUrl;
+                    save();
+                    closeSheet();
+                    render();
+                    toast(
+                      (kind === "cover" ? "Cover photo" : "Profile picture") +
+                        " updated",
+                    );
+                  });
+                });
+
+              var rm = root.querySelector('[data-act="remove"]');
+              if (rm) {
+                rm.addEventListener("click", function () {
+                  state[key] = null;
+                  save();
+                  closeSheet();
+                  render();
+                  toast(
+                    (kind === "cover" ? "Cover photo" : "Profile picture") +
+                      " removed",
+                  );
+                });
+              }
+            },
+          });
+        }
+
+        /* ═════════════════════════════════════════════════════
+           Field-specific edit sheets
+           ═════════════════════════════════════════════════════ */
+        function openBioSheet() {
+          var actionsHtml =
+            '<div class="sheet-actions">' +
+            '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' +
+            '<button class="btn btn--primary" type="button" data-act="save">Save</button>' +
+            "</div>";
+
+          openSheet({
+            title: "Edit bio",
+            bodyHtml:
+              '<div class="field" style="margin-bottom:0">' +
+              '<label class="field-label" for="bioInput">Your bio</label>' +
+              '<textarea id="bioInput" class="textarea" maxlength="250" placeholder="Tell your neighbours a little about yourself…">' +
+              esc(state.bio) +
+              "</textarea>" +
+              '<div class="field-hint"><span id="bioCount">' +
+              (state.bio ? state.bio.length : 0) +
+              "</span>/250 characters</div>" +
+              "</div>",
+            actionsHtml: actionsHtml,
+            onMount: function (root) {
+              var input = root.querySelector("#bioInput");
+              var count = root.querySelector("#bioCount");
+              input.addEventListener("input", function () {
+                count.textContent = input.value.length;
+              });
+
+              root
+                .querySelector('[data-act="cancel"]')
+                .addEventListener("click", closeSheet);
+              root
+                .querySelector('[data-act="save"]')
+                .addEventListener("click", function () {
+                  state.bio = input.value.trim();
+                  save();
+                  closeSheet();
+                  render();
+                  toast("Bio saved");
+                });
+              input.focus();
+            },
+          });
+        }
+
+        function openWorkSheet() {
+          var actionsHtml =
+            '<div class="sheet-actions">' +
+            '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' +
+            '<button class="btn btn--primary" type="button" data-act="save">Save</button>' +
+            "</div>";
+
+          openSheet({
+            title: "Edit work",
+            bodyHtml:
+              '<div class="field" style="margin-bottom:0">' +
+              '<label class="field-label" for="workInput">Where do you work?</label>' +
+              '<input id="workInput" class="input" type="text" maxlength="80" placeholder="e.g. Software Engineer at Google" value="' +
+              esc(state.work) +
+              '" />' +
+              '<div class="field-hint">Your role and company. Visible to your society.</div>' +
+              "</div>",
+            actionsHtml: actionsHtml,
+            onMount: function (root) {
+              var input = root.querySelector("#workInput");
+              root
+                .querySelector('[data-act="cancel"]')
+                .addEventListener("click", closeSheet);
+              root
+                .querySelector('[data-act="save"]')
+                .addEventListener("click", function () {
+                  state.work = input.value.trim();
+                  save();
+                  closeSheet();
+                  render();
+                  toast("Work saved");
+                });
+              input.focus();
+            },
+          });
+        }
+
+        function openHometownSheet() {
+          var actionsHtml =
+            '<div class="sheet-actions">' +
+            '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' +
+            '<button class="btn btn--primary" type="button" data-act="save">Save</button>' +
+            "</div>";
+
+          openSheet({
+            title: "Edit hometown",
+            bodyHtml:
+              '<div class="field" style="margin-bottom:0">' +
+              '<label class="field-label" for="hometownInput">Where is your hometown?</label>' +
+              '<input id="hometownInput" class="input" type="text" maxlength="80" placeholder="e.g. Bengaluru, India" value="' +
+              esc(state.hometown) +
+              '" />' +
+              "</div>",
+            actionsHtml: actionsHtml,
+            onMount: function (root) {
+              var input = root.querySelector("#hometownInput");
+              root
+                .querySelector('[data-act="cancel"]')
+                .addEventListener("click", closeSheet);
+              root
+                .querySelector('[data-act="save"]')
+                .addEventListener("click", function () {
+                  state.hometown = input.value.trim();
+                  save();
+                  closeSheet();
+                  render();
+                  toast("Hometown saved");
+                });
+              input.focus();
+            },
+          });
+        }
+
+        function openInterestsSheet() {
+          var selected = state.interests.slice();
+          /* include any custom interests not in predefined list */
+          var all = PREDEFINED_INTERESTS.slice();
+          selected.forEach(function (s) {
+            if (all.indexOf(s) === -1) all.push(s);
+          });
+
+          var actionsHtml =
+            '<div class="sheet-actions">' +
+            '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' +
+            '<button class="btn btn--primary" type="button" data-act="save">Save</button>' +
+            "</div>";
+
+          openSheet({
+            title: "Edit interests",
+            bodyHtml:
+              '<div class="field">' +
+              '<label class="field-label">Pick what you\'re into</label>' +
+              '<div class="chip-grid" id="chipGrid"></div>' +
+              "</div>" +
+              '<div class="field" style="margin-bottom:0">' +
+              '<label class="field-label" for="customInterest">Add your own</label>' +
+              '<div style="display:flex;gap:8px">' +
+              '<input id="customInterest" class="input" type="text" maxlength="24" placeholder="e.g. Chess" style="flex:1" />' +
+              '<button class="btn btn--primary btn--sm" type="button" data-act="add-custom">Add</button>' +
+              "</div>" +
+              "</div>",
+            actionsHtml: actionsHtml,
+            onMount: function (root) {
+              var grid = root.querySelector("#chipGrid");
+
+              function renderChips() {
+                grid.innerHTML = all
+                  .map(function (label) {
+                    var on = selected.indexOf(label) !== -1;
+                    return (
+                      '<button class="chip-select' +
+                      (on ? " chip-select--active" : "") +
+                      '" type="button" data-label="' +
+                      esc(label) +
+                      '">' +
+                      esc(label) +
+                      "</button>"
+                    );
+                  })
+                  .join("");
+                Array.prototype.slice
+                  .call(grid.querySelectorAll(".chip-select"))
+                  .forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                      var lbl = btn.getAttribute("data-label");
+                      var i = selected.indexOf(lbl);
+                      if (i === -1) selected.push(lbl);
+                      else selected.splice(i, 1);
+                      renderChips();
+                    });
+                  });
+              }
+
+              renderChips();
+
+              var addBtn = root.querySelector('[data-act="add-custom"]');
+              var customInput = root.querySelector("#customInterest");
+
+              addBtn.addEventListener("click", function () {
+                var v = customInput.value.trim();
+                if (!v) return;
+                if (all.indexOf(v) === -1) all.push(v);
+                if (selected.indexOf(v) === -1) selected.push(v);
+                customInput.value = "";
+                renderChips();
+              });
+
+              root
+                .querySelector('[data-act="cancel"]')
+                .addEventListener("click", closeSheet);
+              root
+                .querySelector('[data-act="save"]')
+                .addEventListener("click", function () {
+                  state.interests = selected.slice();
+                  save();
+                  closeSheet();
+                  render();
+                  toast("Interests saved");
+                });
+            },
+          });
+        }
+
+        /* ═════════════════════════════════════════════════════
+           Full "Edit Profile" sheet (all fields together)
+           ═════════════════════════════════════════════════════ */
+        function openFullEditSheet() {
+          var draft = {
+            name: state.name,
+            flatNo: state.flatNo,
+            bio: state.bio,
+            work: state.work,
+            hometown: state.hometown,
+            interests: state.interests.slice(),
+          };
+
+          var actionsHtml =
+            '<div class="sheet-actions">' +
+            '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' +
+            '<button class="btn btn--primary" type="button" data-act="save">Save Changes</button>' +
+            "</div>";
+
+          openSheet({
+            title: "Edit Profile",
+            bodyHtml:
+              /* Name */
+              '<div class="field">' +
+              '<label class="field-label" for="feName">Full name</label>' +
+              '<input id="feName" class="input" type="text" maxlength="60" value="' +
+              esc(draft.name) +
+              '" />' +
+              "</div>" +
+              /* Flat */
+              '<div class="field">' +
+              '<label class="field-label" for="feFlat">Flat number</label>' +
+              '<input id="feFlat" class="input" type="text" maxlength="16" value="' +
+              esc(draft.flatNo) +
+              '" />' +
+              "</div>" +
+              /* Bio */
+              '<div class="field">' +
+              '<label class="field-label" for="feBio">Bio</label>' +
+              '<textarea id="feBio" class="textarea" maxlength="250" placeholder="Tell your neighbours a little about yourself…">' +
+              esc(draft.bio) +
+              "</textarea>" +
+              "</div>" +
+              /* Work */
+              '<div class="field">' +
+              '<label class="field-label" for="feWork">Work</label>' +
+              '<input id="feWork" class="input" type="text" maxlength="80" placeholder="e.g. Software Engineer at Google" value="' +
+              esc(draft.work) +
+              '" />' +
+              "</div>" +
+              /* Hometown */
+              '<div class="field">' +
+              '<label class="field-label" for="feHometown">Hometown</label>' +
+              '<input id="feHometown" class="input" type="text" maxlength="80" placeholder="e.g. Bengaluru, India" value="' +
+              esc(draft.hometown) +
+              '" />' +
+              "</div>" +
+              /* Interests */
+              '<div class="field" style="margin-bottom:0">' +
+              '<label class="field-label">Interests</label>' +
+              '<div class="chip-grid" id="feInterests"></div>' +
+              "</div>",
+            actionsHtml: actionsHtml,
+            onMount: function (root) {
+              /* interests chips */
+              var grid = root.querySelector("#feInterests");
+              var all = PREDEFINED_INTERESTS.slice();
+              draft.interests.forEach(function (s) {
+                if (all.indexOf(s) === -1) all.push(s);
+              });
+
+              function renderChips() {
+                grid.innerHTML = all
+                  .map(function (label) {
+                    var on = draft.interests.indexOf(label) !== -1;
+                    return (
+                      '<button class="chip-select' +
+                      (on ? " chip-select--active" : "") +
+                      '" type="button" data-label="' +
+                      esc(label) +
+                      '">' +
+                      esc(label) +
+                      "</button>"
+                    );
+                  })
+                  .join("");
+                Array.prototype.slice
+                  .call(grid.querySelectorAll(".chip-select"))
+                  .forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                      var lbl = btn.getAttribute("data-label");
+                      var i = draft.interests.indexOf(lbl);
+                      if (i === -1) draft.interests.push(lbl);
+                      else draft.interests.splice(i, 1);
+                      renderChips();
+                    });
+                  });
+              }
+              renderChips();
+
+              /* cancel */
+              root
+                .querySelector('[data-act="cancel"]')
+                .addEventListener("click", closeSheet);
+
+              /* save */
+              root
+                .querySelector('[data-act="save"]')
+                .addEventListener("click", function () {
+                  var n = root.querySelector("#feName").value.trim();
+                  var f = root.querySelector("#feFlat").value.trim();
+                  var b = root.querySelector("#feBio").value.trim();
+                  var w = root.querySelector("#feWork").value.trim();
+                  var h = root.querySelector("#feHometown").value.trim();
+
+                  state.name = n || state.name;
+                  state.flatNo = f || state.flatNo;
+                  state.bio = b;
+                  state.work = w;
+                  state.hometown = h;
+                  state.interests = draft.interests.slice();
+
+                  save();
+                  closeSheet();
+                  render();
+                  toast("Profile updated");
+                });
+            },
+          });
+        }
+
+        /* ═════════════════════════════════════════════════════
+           Global click delegation
+           ═════════════════════════════════════════════════════ */
+        document.addEventListener("click", function (e) {
+          var target = e.target;
+          if (!target || !target.closest) return;
+
+          var btn = target.closest("[data-act]");
+          if (!btn) return;
+
+          var act = btn.getAttribute("data-act");
+          if (act === "edit-cover") {
+            e.preventDefault();
+            openImageSheet("cover");
+          } else if (act === "edit-avatar") {
+            e.preventDefault();
+            openImageSheet("avatar");
+          } else if (act === "edit-work") {
+            e.preventDefault();
+            openWorkSheet();
+          } else if (act === "edit-hometown") {
+            e.preventDefault();
+            openHometownSheet();
+          } else if (act === "edit-bio") {
+            e.preventDefault();
+            openBioSheet();
+          } else if (act === "edit-interests") {
+            e.preventDefault();
+            openInterestsSheet();
+          }
+        });
+
+        /* header Edit button */
+        document
+          .getElementById("editBtn")
+          .addEventListener("click", openFullEditSheet);
+
+        /* boot */
+        load();
+        render();
+      })();
+    </script>
+  </body>
+</html>
